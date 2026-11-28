@@ -1,4 +1,4 @@
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, toRaw, watch } from 'vue';
 import type { AxiosResponse } from 'axios';
 
 import api from '@/services/api';
@@ -8,8 +8,12 @@ type FormData = object;
 type FormMethod = 'post' | 'put' | 'patch' | 'delete';
 type FormTransform<T extends FormData> = (data: Partial<T>) => unknown;
 
+function clone<T>(value: T): T {
+    return structuredClone(toRaw(value));
+}
+
 export function useForm<T extends FormData>(initialData: T) {
-    const data = reactive(structuredClone(initialData)) as T;
+    const data = reactive(clone(initialData)) as T;
     const errors = reactive<Record<string, string[]>>({});
     const processing = reactive({ value: false });
     const hasErrors = computed(() => Object.keys(errors).length > 0);
@@ -19,15 +23,16 @@ export function useForm<T extends FormData>(initialData: T) {
 
     let transformData: FormTransform<T> = (data) => data;
 
-    const defaults = structuredClone(initialData);
+    const defaults = clone(initialData);
 
     /**
      * Prepare form data for submission.
      */
     function getData(): Partial<T> {
         const result = {} as Partial<T>;
+        const rawData = toRaw(data);
 
-        for (const key of Object.keys(data) as (keyof T)[]) {
+        for (const key of Object.keys(rawData) as (keyof T)[]) {
             if (onlyFields.length > 0 && !onlyFields.includes(key)) {
                 continue;
             }
@@ -36,7 +41,7 @@ export function useForm<T extends FormData>(initialData: T) {
                 continue;
             }
 
-            result[key] = structuredClone(data[key]);
+            result[key] = structuredClone(rawData[key]);
         }
 
         return result;
@@ -86,7 +91,7 @@ export function useForm<T extends FormData>(initialData: T) {
      * Reset form data and errors.
      */
     function reset(): void {
-        Object.assign(data, structuredClone(defaults));
+        Object.assign(data, clone(defaults));
 
         clearErrors();
 

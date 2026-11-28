@@ -37,8 +37,8 @@ describe('useFilter', () => {
             search: 'Laptop',
             page: 2,
             per_page: 25,
-            sort_by: 'price',
-            sort_direction: 'desc',
+            sort: 'price',
+            direction: 'desc',
         });
     });
 
@@ -61,15 +61,15 @@ describe('useFilter', () => {
     it('includes sorting params only when sortBy is set', () => {
         const filter = useFilter();
 
-        expect(filter.queryParams.value).not.toHaveProperty('sort_by');
-        expect(filter.queryParams.value).not.toHaveProperty('sort_direction');
+        expect(filter.queryParams.value).not.toHaveProperty('sort');
+        expect(filter.queryParams.value).not.toHaveProperty('direction');
 
         filter.sortBy.value = 'name';
         filter.sortDirection.value = 'desc';
 
         expect(filter.queryParams.value).toMatchObject({
-            sort_by: 'name',
-            sort_direction: 'desc',
+            sort: 'name',
+            direction: 'desc',
         });
     });
 
@@ -99,8 +99,8 @@ describe('useFilter', () => {
             search: 'Laptop',
             page: 2,
             per_page: 25,
-            sort_by: 'price',
-            sort_direction: 'desc',
+            sort: 'price',
+            direction: 'desc',
         });
     });
 
@@ -117,5 +117,27 @@ describe('useFilter', () => {
             page: 1,
             per_page: 15,
         });
+    });
+
+    it('resets page when search changes', () => {
+        const filter = useFilter();
+
+        filter.page.value = 3;
+        filter.search.value = 'Laptop';
+
+        expect(filter.page.value).toBe(1);
+    });
+
+    it('resets page when filters change', () => {
+        const filter = useFilter({
+            initialFilters: {
+                category_id: 1,
+            },
+        });
+
+        filter.page.value = 3;
+        filter.filters.category_id = 2;
+
+        expect(filter.page.value).toBe(1);
     });
 });

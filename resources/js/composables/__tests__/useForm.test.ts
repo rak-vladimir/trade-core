@@ -1,4 +1,4 @@
-import { nextTick } from 'vue';
+import { isReactive, nextTick, reactive } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AxiosResponse } from 'axios';
 
@@ -180,5 +180,82 @@ describe('useForm', () => {
 
         expect(form.errors).toEqual({});
         expect(form.hasErrors.value).toBe(false);
+    });
+
+    it('clones nested reactive initial data safely', () => {
+        const initialData = reactive({
+            name: 'John',
+            profile: {
+                city: 'London',
+                preferences: {
+                    theme: 'dark',
+                },
+            },
+            tags: ['php', 'laravel'],
+        });
+
+        const form = useForm(initialData);
+
+        expect(form.data).toEqual({
+            name: 'John',
+            profile: {
+                city: 'London',
+                preferences: {
+                    theme: 'dark',
+                },
+            },
+            tags: ['php', 'laravel'],
+        });
+
+        initialData.profile.city = 'Paris';
+        initialData.tags.push('vue');
+
+        expect(form.data.profile.city).toBe('London');
+        expect(form.data.tags).toEqual(['php', 'laravel']);
+    });
+
+    it('submits nested data without reactive proxies', async () => {
+        vi.mocked(api.request).mockResolvedValue({} as AxiosResponse<unknown>);
+
+        const form = useForm({
+            profile: {
+                city: 'London',
+            },
+            tags: ['php', 'laravel'],
+        });
+
+        await form.post('/users');
+
+        const payload = vi.mocked(api.request).mock.calls[0][0].data as {
+            profile: object;
+            tags: object;
+        };
+
+        expect(payload).toEqual({
+            profile: {
+                city: 'London',
+            },
+            tags: ['php', 'laravel'],
+        });
+
+        expect(isReactive(payload.profile)).toBe(false);
+        expect(isReactive(payload.tags)).toBe(false);
+    });
+
+    it('resets nested objects and arrays to their original values', () => {
+        const form = useForm({
+            profile: {
+                city: 'London',
+            },
+            tags: ['php', 'laravel'],
+        });
+
+        form.data.profile.city = 'Paris';
+        form.data.tags.push('vue');
+
+        form.reset();
+
+        expect(form.data.profile.city).toBe('London');
+        expect(form.data.tags).toEqual(['php', 'laravel']);
     });
 });

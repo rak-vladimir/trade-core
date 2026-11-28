@@ -31,20 +31,39 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
         per_page: perPage.value,
         ...(sortBy.value
             ? {
-                  sort_by: sortBy.value,
-                  sort_direction: sortDirection.value,
+                  sort: sortBy.value,
+                  direction: sortDirection.value,
               }
             : {}),
     }));
 
+    // Changing search or filters starts a new result set.
+    watch(
+        search,
+        () => {
+            page.value = 1;
+        },
+        { flush: 'sync' },
+    );
+
+    watch(
+        filters,
+        () => {
+            page.value = 1;
+        },
+        { deep: true, flush: 'sync' },
+    );
+
     function reset(): void {
         search.value = options.initialSearch ?? '';
-        page.value = options.initialPage ?? 1;
         perPage.value = options.initialPerPage ?? 15;
         sortBy.value = options.initialSortBy ?? null;
         sortDirection.value = options.initialSortDirection ?? 'asc';
 
         Object.assign(filters, options.initialFilters ?? {});
+
+        // Set page last so reset preserves a custom initialPage.
+        page.value = options.initialPage ?? 1;
     }
 
     watch(queryParams, (params) => options.onChange?.(params), { deep: true });
