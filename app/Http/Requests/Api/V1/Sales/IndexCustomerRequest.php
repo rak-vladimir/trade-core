@@ -25,7 +25,7 @@ class IndexCustomerRequest extends FormRequest
     {
         return [
             'search'    => ['nullable', 'string', 'max:255'],
-            'is_active' => ['nullable', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
             'sort'      => ['nullable', Rule::in(['name', 'created_at'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page'  => ['nullable', 'integer', 'min:1', 'max:100'],

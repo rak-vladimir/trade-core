@@ -124,6 +124,7 @@ class CustomerIndexTest extends TestCase
             '?per_page=101',
             '?per_page=0',
             '?is_active=invalid',
+            '?is_active=',
         ];
 
         foreach ($invalidQueries as $query) {
