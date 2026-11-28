@@ -34,7 +34,7 @@ class StockController extends Controller
                         $productQuery->where(function ($query) use ($search): void {
                             $query
                                 ->where('name', 'ilike', "%{$search}%")
-                                ->orWhere('sku', 'ilike', ["%{$search}%"]);
+                                ->orWhere('sku', 'ilike', "%{$search}%");
                         });
                     });
                 },
@@ -43,6 +43,7 @@ class StockController extends Controller
                 'stocks.' . $request->input('sort', 'created_at'),
                 $request->input('direction', 'desc'),
             )
+            ->orderBy('stocks.id', $request->input('direction', 'desc'))
             ->paginate($request->integer('per_page', 15));
 
         return StockResource::collection($stocks);

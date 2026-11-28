@@ -27,12 +27,23 @@ class UpdateCategoryRequest extends FormRequest
         /** @var Category $category */
         $category = $this->route('category');
 
+        $isActive = $this->has('is_active')
+            ? $this->boolean('is_active')
+            : (bool)$category->is_active;
+
+        $parentRule = Rule::exists('categories', 'id')
+            ->whereNull('deleted_at');
+
+        if ($isActive) {
+            $parentRule->where('is_active', true);
+        }
+
         return [
             'parent_id'   => [
                 'sometimes',
                 'nullable',
                 'integer',
-                Rule::exists('categories', 'id')->whereNull('deleted_at'),
+                $parentRule,
                 function (string $attribute, mixed $value, \Closure $fail) use ($category): void {
                     if ($value === null) {
                         return;
@@ -55,7 +66,27 @@ class UpdateCategoryRequest extends FormRequest
             ],
             'name'        => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
-            'is_active'   => ['sometimes', 'boolean'],
+            'is_active'   => [
+                'sometimes',
+                'boolean',
+                function (string $attribute, mixed $value, \Closure $fail) use ($category): void {
+                    if (!filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                        return;
+                    }
+
+                    $parentId = $this->input('parent_id', $category->parent_id);
+
+                    if (
+                        $parentId !== null
+                        && !Category::query()
+                            ->whereKey($parentId)
+                            ->where('is_active', true)
+                            ->exists()
+                    ) {
+                        $fail('An active category must have an active parent.');
+                    }
+                },
+            ],
         ];
     }
 }

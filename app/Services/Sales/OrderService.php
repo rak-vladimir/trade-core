@@ -29,20 +29,9 @@ class OrderService
                 ]);
             }
 
-            $warehouse = Warehouse::query()
-                ->whereKey($data['warehouse_id'])
-                ->lockForUpdate()
-                ->first();
-
-            if (!$warehouse || !$warehouse->is_active) {
-                throw ValidationException::withMessages([
-                    'warehouse_id' => 'The selected warehouse is unavailable.',
-                ]);
-            }
-
             $productIds = collect($data['items'])
                 ->pluck('product_id')
-                ->map(fn($id) => (int)$id)
+                ->map(fn ($id) => (int) $id)
                 ->all();
 
             $products = Product::query()
@@ -74,6 +63,17 @@ class OrderService
                 ]);
             }
 
+            $warehouse = Warehouse::query()
+                ->whereKey($data['warehouse_id'])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$warehouse || !$warehouse->is_active) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'The selected warehouse is unavailable.',
+                ]);
+            }
+
             $stocks = Stock::query()
                 ->where('warehouse_id', $warehouse->id)
                 ->whereIn('product_id', $productIds)
@@ -83,12 +83,12 @@ class OrderService
                 ->keyBy('product_id');
 
             foreach ($data['items'] as $item) {
-                $productId = (int)$item['product_id'];
+                $productId = (int) $item['product_id'];
                 $stock = $stocks->get($productId);
 
                 if (
                     !$stock ||
-                    bccomp($stock->quantity, (string)$item['quantity'], 4) < 0
+                    bccomp($stock->quantity, (string) $item['quantity'], 4) < 0
                 ) {
                     throw ValidationException::withMessages([
                         'items' => "Insufficient stock for product ID {$productId}.",
@@ -103,22 +103,22 @@ class OrderService
 
             // Calculate and validate all amounts before modifying inventory.
             foreach ($data['items'] as $item) {
-                $productId = (int)$item['product_id'];
+                $productId = (int) $item['product_id'];
                 $product = $products->get($productId);
-                $quantity = (string)$item['quantity'];
+                $quantity = (string) $item['quantity'];
 
                 $totalPrice = DB::selectOne(
                     'SELECT ROUND(?::numeric * ?::numeric, 4) AS total_price',
                     [$quantity, $product->price]
                 )->total_price;
 
-                if (bccomp((string)$totalPrice, $maxAmount, 4) > 0) {
+                if (bccomp((string) $totalPrice, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([
                         'items' => "The total price for product ID {$productId} exceeds the supported amount.",
                     ]);
                 }
 
-                $orderTotal = bcadd($orderTotal, (string)$totalPrice, 4);
+                $orderTotal = bcadd($orderTotal, (string) $totalPrice, 4);
 
                 if (bccomp($orderTotal, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([

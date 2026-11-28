@@ -11,8 +11,8 @@ export LOCAL_GID
 .DEFAULT_GOAL := help
 
 .PHONY: init help config build up down restart ps logs \
-	shell bash artisan composer composer-install \
-	npm npm-install key migrate seed fresh test
+		shell artisan composer composer-install \
+		npm npm-install npm-ci key migrate seed fresh test
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*## .*$$' $(MAKEFILE_LIST) \
@@ -48,9 +48,6 @@ logs: ## Follow all container logs
 shell: ## Enter application container as app
 	$(COMPOSE) exec --user app app sh
 
-bash: ## Enter application container as app
-	$(COMPOSE) exec --user app app bash
-
 artisan: ## Run Artisan: make artisan ARGS="list"
 	$(COMPOSE) exec --user app app php artisan $(ARGS)
 
@@ -78,8 +75,8 @@ migrate: ## Run database migrations
 seed: ## Run database seeders
 	$(COMPOSE) exec --user app app php artisan db:seed
 
-fresh: ## Recreate database structure and run seeders
-	$(COMPOSE) exec --user app app php artisan migrate:fresh --seed
+fresh: ## Drop all tables and recreate the database
+	$(COMPOSE) exec --user app app php artisan migrate:fresh
 
 test: ## Run Laravel tests
 	$(COMPOSE) exec --user app app sh -lc 'php artisan config:clear && DB_DATABASE=trade_core_test APP_ENV=testing php artisan test'

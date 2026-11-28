@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\Warehouse\WarehouseResource;
 use App\Models\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class WarehouseController extends Controller
@@ -34,7 +35,7 @@ class WarehouseController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreWarehouseRequest $request):Response
+    public function store(StoreWarehouseRequest $request): Response
     {
         $warehouse = Warehouse::create($request->validated());
 
@@ -66,18 +67,27 @@ class WarehouseController extends Controller
      */
     public function destroy(Warehouse $warehouse): JsonResponse
     {
-        $hasDependencies = $warehouse->stocks()->exists()
-            || $warehouse->outgoingMovements()->exists()
-            || $warehouse->incomingMovements()->exists();
+        return DB::transaction(function () use ($warehouse): JsonResponse {
+            $warehouse = Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($warehouse->id);
 
-        if ($hasDependencies) {
-            return response()->json([
-                'message' => 'Warehouse cannot be deleted because it has related stock or movement records.',
-            ], Response::HTTP_CONFLICT);
-        }
+            $hasDependencies = $warehouse->stocks()->exists()
+                || $warehouse->outgoingMovements()->exists()
+                || $warehouse->incomingMovements()->exists()
+                || DB::table('orders')
+                    ->where('warehouse_id', $warehouse->id)
+                    ->exists();
 
-        $warehouse->delete();
+            if ($hasDependencies) {
+                return response()->json([
+                    'message' => 'Warehouse cannot be deleted because it has related stock, movement or order records.',
+                ], Response::HTTP_CONFLICT);
+            }
 
-        return response()->json(status: Response::HTTP_NO_CONTENT);
+            $warehouse->delete();
+
+            return response()->json(status: Response::HTTP_NO_CONTENT);
+        });
     }
 }

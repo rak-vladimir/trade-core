@@ -112,21 +112,27 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): JsonResponse
     {
-        $hasDependencies = $product->stocks()->exists()
-            || $product->stockMovements()->exists()
-            || DB::table('order_items')
-                ->where('product_id', $product->id)
-                ->exists();
+        return DB::transaction(function () use ($product): JsonResponse {
+            $product = Product::query()
+                ->lockForUpdate()
+                ->findOrFail($product->id);
 
-        if ($hasDependencies) {
-            return response()->json([
-                'message' => 'Cannot delete a product that has inventory records, stock movements or order items.',
-            ], 409);
-        }
+            $hasDependencies = $product->stocks()->exists()
+                || $product->stockMovements()->exists()
+                || DB::table('order_items')
+                    ->where('product_id', $product->id)
+                    ->exists();
 
-        $product->delete();
+            if ($hasDependencies) {
+                return response()->json([
+                    'message' => 'Cannot delete a product that has inventory records, stock movements or order items.',
+                ], 409);
+            }
 
-        return response()->json(null, 204);
+            $product->delete();
+
+            return response()->json(null, 204);
+        });
     }
 
     /**

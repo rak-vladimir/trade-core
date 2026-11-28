@@ -2,8 +2,11 @@
 
 namespace App\Services\Inventory;
 
+use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use App\Models\Warehouse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class StockMovementService
@@ -17,7 +20,7 @@ class StockMovementService
         ?string $comment = null,
     ): StockMovement
     {
-        return \DB::transaction(function () use (
+        return DB::transaction(function () use (
             $productId,
             $warehouseId,
             $quantity,
@@ -25,6 +28,11 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
+            $this->lockActiveProduct($productId);
+            $this->lockActiveWarehouses([
+                $warehouseId => 'to_warehouse_id',
+            ]);
+
             $this->ensureStockExists($productId, $warehouseId);
 
             $stock = Stock::query()
@@ -57,7 +65,7 @@ class StockMovementService
         ?string $comment = null,
     ): StockMovement
     {
-        return \DB::transaction(function () use (
+        return DB::transaction(function () use (
             $productId,
             $warehouseId,
             $quantity,
@@ -65,6 +73,11 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
+            $this->lockActiveProduct($productId);
+            $this->lockActiveWarehouses([
+                $warehouseId => 'from_warehouse_id',
+            ]);
+
             $stock = Stock::query()
                 ->where('product_id', $productId)
                 ->where('warehouse_id', $warehouseId)
@@ -107,7 +120,15 @@ class StockMovementService
         ?string $comment = null,
     ): StockMovement
     {
-        return \DB::transaction(function () use (
+        if ($fromWarehouseId === $toWarehouseId) {
+            throw ValidationException::withMessages([
+                'to_warehouse_id' => [
+                    'The destination warehouse must be different from the source warehouse.',
+                ],
+            ]);
+        }
+
+        return DB::transaction(function () use (
             $productId,
             $fromWarehouseId,
             $toWarehouseId,
@@ -116,10 +137,16 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            // Создаём целевой остаток, если его ещё нет.
+            $this->lockActiveProduct($productId);
+
+            // Склады блокируются в стабильном порядке по ID.
+            $this->lockActiveWarehouses([
+                $fromWarehouseId => 'from_warehouse_id',
+                $toWarehouseId   => 'to_warehouse_id',
+            ]);
+
             $this->ensureStockExists($productId, $toWarehouseId);
 
-            // Блокируем строки в одинаковом порядке для всех переводов.
             $stocks = Stock::query()
                 ->where('product_id', $productId)
                 ->whereIn('warehouse_id', [
@@ -162,6 +189,44 @@ class StockMovementService
         });
     }
 
+    private function lockActiveProduct(int $productId): void
+    {
+        $product = Product::query()
+            ->whereKey($productId)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$product) {
+            throw ValidationException::withMessages([
+                'product_id' => ['The selected product is not active or does not exist.'],
+            ]);
+        }
+    }
+
+    /**
+     * @param array<int, string> $warehouseFields Warehouse ID => validation field.
+     */
+    private function lockActiveWarehouses(array $warehouseFields): void
+    {
+        $warehouses = Warehouse::query()
+            ->whereIn('id', array_keys($warehouseFields))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($warehouseFields as $warehouseId => $field) {
+            $warehouse = $warehouses->get($warehouseId);
+
+            if (!$warehouse || !$warehouse->is_active) {
+                throw ValidationException::withMessages([
+                    $field => ['The selected warehouse is not active or does not exist.'],
+                ]);
+            }
+        }
+    }
+
     private function ensureStockExists(
         int $productId,
         int $warehouseId,
@@ -169,7 +234,7 @@ class StockMovementService
     {
         $now = now();
 
-        \DB::table('stocks')->insertOrIgnore([
+        DB::table('stocks')->insertOrIgnore([
             'product_id'   => $productId,
             'warehouse_id' => $warehouseId,
             'quantity'     => 0,

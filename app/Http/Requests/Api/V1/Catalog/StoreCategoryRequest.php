@@ -23,11 +23,20 @@ class StoreCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
+        $parentRule = Rule::exists('categories', 'id')
+            ->whereNull('deleted_at');
+
+        $isActive = !$this->has('is_active') || $this->boolean('is_active');
+
+        if ($isActive) {
+            $parentRule->where('is_active', true);
+        }
+
         return [
             'parent_id'   => [
                 'nullable',
                 'integer',
-                Rule::exists('categories', 'id')->whereNull('deleted_at'),
+                $parentRule,
             ],
             'name'        => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

@@ -198,6 +198,135 @@ class CategoryCrudTest extends TestCase
         ]);
     }
 
+    public function test_active_category_cannot_be_created_under_inactive_parent(): void
+    {
+        $this->authenticate();
+
+        $parent = Category::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->postJson('/api/v1/categories', [
+            'parent_id' => $parent->id,
+            'name'      => 'Child',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('parent_id');
+    }
+
+    public function test_inactive_category_can_be_created_under_inactive_parent(): void
+    {
+        $this->authenticate();
+
+        $parent = Category::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->postJson('/api/v1/categories', [
+            'parent_id' => $parent->id,
+            'name'      => 'Inactive child',
+            'is_active' => false,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.is_active', false);
+    }
+
+    public function test_active_category_cannot_be_moved_under_inactive_parent(): void
+    {
+        $this->authenticate();
+
+        $category = Category::factory()->create();
+        $inactiveParent = Category::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->patchJson("/api/v1/categories/{$category->id}", [
+            'parent_id' => $inactiveParent->id,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('parent_id');
+    }
+
+    public function test_inactive_category_cannot_be_activated_under_inactive_parent(): void
+    {
+        $this->authenticate();
+
+        $parent = Category::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $category = Category::factory()->create([
+            'parent_id' => $parent->id,
+            'is_active' => false,
+        ]);
+
+        $this->patchJson("/api/v1/categories/{$category->id}", [
+            'is_active' => true,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('is_active');
+    }
+
+    public function test_deactivating_category_deactivates_all_descendants(): void
+    {
+        $this->authenticate();
+
+        $root = Category::factory()->create();
+        $child = Category::factory()->create([
+            'parent_id' => $root->id,
+        ]);
+        $grandchild = Category::factory()->create([
+            'parent_id' => $child->id,
+        ]);
+
+        $this->patchJson("/api/v1/categories/{$root->id}", [
+            'is_active' => false,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('categories', [
+            'id'        => $root->id,
+            'is_active' => false,
+        ]);
+
+        $this->assertDatabaseHas('categories', [
+            'id'        => $child->id,
+            'is_active' => false,
+        ]);
+
+        $this->assertDatabaseHas('categories', [
+            'id'        => $grandchild->id,
+            'is_active' => false,
+        ]);
+    }
+
+    public function test_reactivating_parent_does_not_reactivate_descendants(): void
+    {
+        $this->authenticate();
+
+        $root = Category::factory()->create();
+        $child = Category::factory()->create([
+            'parent_id' => $root->id,
+        ]);
+
+        $this->patchJson("/api/v1/categories/{$root->id}", [
+            'is_active' => false,
+        ])->assertOk();
+
+        $this->patchJson("/api/v1/categories/{$root->id}", [
+            'is_active' => true,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('categories', [
+            'id'        => $root->id,
+            'is_active' => true,
+        ]);
+
+        $this->assertDatabaseHas('categories', [
+            'id'        => $child->id,
+            'is_active' => false,
+        ]);
+    }
+
     public function test_guest_cannot_create_category(): void
     {
         $this->postJson('/api/v1/categories', [

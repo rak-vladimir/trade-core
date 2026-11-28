@@ -6,9 +6,11 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\Inventory\StockMovementService;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class StockMovementStoreTest extends TestCase
@@ -286,6 +288,139 @@ class StockMovementStoreTest extends TestCase
 
         $this->postJson('/api/v1/stock-movements/receipts', $payload)
             ->assertUnauthorized();
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_receipt_is_rejected_when_product_becomes_inactive(): void
+    {
+        $product = Product::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        try {
+            app(StockMovementService::class)->receipt(
+                $product->id,
+                $warehouse->id,
+                '5.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('product_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('stocks', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_receipt_is_rejected_when_warehouse_becomes_inactive(): void
+    {
+        $product = Product::factory()->create();
+
+        $warehouse = Warehouse::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $user = User::factory()->create();
+
+        try {
+            app(StockMovementService::class)->receipt(
+                $product->id,
+                $warehouse->id,
+                '5.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('to_warehouse_id', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('stocks', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_transfer_is_rejected_when_destination_warehouse_is_inactive(): void
+    {
+        $product = Product::factory()->create();
+
+        $source = Warehouse::factory()->create();
+        $destination = Warehouse::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $user = User::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'   => $product->id,
+            'warehouse_id' => $source->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->transfer(
+                $product->id,
+                $source->id,
+                $destination->id,
+                '5.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('to_warehouse_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $source->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        $this->assertDatabaseMissing('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $destination->id,
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_transfer_between_same_warehouses_is_rejected_by_service(): void
+    {
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->transfer(
+                $product->id,
+                $warehouse->id,
+                $warehouse->id,
+                '5.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('to_warehouse_id', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '10.0000',
+        ]);
 
         $this->assertDatabaseCount('stock_movements', 0);
     }

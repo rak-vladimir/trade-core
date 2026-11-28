@@ -1,6 +1,6 @@
 <?php
 
-namespace Api\V1\Stock;
+namespace Tests\Feature\Api\V1\Stock;
 
 use App\Models\Product;
 use App\Models\StockMovement;

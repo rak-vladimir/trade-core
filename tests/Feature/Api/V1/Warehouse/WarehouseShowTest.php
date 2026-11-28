@@ -1,6 +1,6 @@
 <?php
 
-namespace Api\V1\Warehouse;
+namespace Tests\Feature\Api\V1\Warehouse;
 
 use App\Models\User;
 use App\Models\Warehouse;
