@@ -18,7 +18,7 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="testing"/>
+        <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
@@ -28,7 +28,7 @@
         <env name="DB_PORT" value="5432" force="true"/>
         <env name="DB_DATABASE" value="trade_core_test" force="true"/>
         <env name="DB_USERNAME" value="trade_core" force="true"/>
-        <env name="DB_PASSWORD" value="trade_core" force="true"/>
+        <env name="DB_PASSWORD" value="secret" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

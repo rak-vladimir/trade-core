@@ -6,14 +6,20 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    protected function setUp(): void
+    public function createApplication(): \Illuminate\Foundation\Application
     {
-        if (getenv('DB_DATABASE') !== 'trade_core_test') {
+        $app = parent::createApplication();
+
+        $connection = $app['db']->connection();
+
+        if ($connection->getName() !== 'pgsql' || $connection->getDatabaseName() !== 'trade_core_test') {
             throw new \RuntimeException(
-                'Tests must run against trade_core_test database.',
+                'Tests must run against the trade_core_test PostgreSQL database. '
+                . 'Actual connection: ' . $connection->getName()
+                . ', database: ' . $connection->getDatabaseName(),
             );
         }
 
-        parent::setUp();
+        return $app;
     }
 }
