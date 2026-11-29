@@ -7,12 +7,12 @@ describe('useFilter', () => {
     it('initializes with default values', () => {
         const filter = useFilter();
 
-        expect(filter.search.value).toBe('');
-        expect(filter.page.value).toBe(1);
-        expect(filter.perPage.value).toBe(15);
-        expect(filter.sortBy.value).toBeNull();
-        expect(filter.sortDirection.value).toBe('asc');
-        expect(filter.queryParams.value).toEqual({
+        expect(filter.search).toBe('');
+        expect(filter.page).toBe(1);
+        expect(filter.perPage).toBe(15);
+        expect(filter.sortBy).toBeNull();
+        expect(filter.sortDirection).toBe('asc');
+        expect(filter.queryParams).toEqual({
             page: 1,
             per_page: 15,
         });
@@ -31,7 +31,7 @@ describe('useFilter', () => {
             },
         });
 
-        expect(filter.queryParams.value).toEqual({
+        expect(filter.queryParams).toEqual({
             category_id: 3,
             is_active: true,
             search: 'Laptop',
@@ -45,29 +45,29 @@ describe('useFilter', () => {
     it('trims search when building query params', () => {
         const filter = useFilter();
 
-        filter.search.value = '  Laptop  ';
+        filter.search = '  Laptop  ';
 
-        expect(filter.queryParams.value.search).toBe('Laptop');
+        expect(filter.queryParams.search).toBe('Laptop');
     });
 
     it('omits empty search from query params', () => {
         const filter = useFilter();
 
-        filter.search.value = '   ';
+        filter.search = '   ';
 
-        expect(filter.queryParams.value).not.toHaveProperty('search');
+        expect(filter.queryParams).not.toHaveProperty('search');
     });
 
     it('includes sorting params only when sortBy is set', () => {
         const filter = useFilter();
 
-        expect(filter.queryParams.value).not.toHaveProperty('sort');
-        expect(filter.queryParams.value).not.toHaveProperty('direction');
+        expect(filter.queryParams).not.toHaveProperty('sort');
+        expect(filter.queryParams).not.toHaveProperty('direction');
 
-        filter.sortBy.value = 'name';
-        filter.sortDirection.value = 'desc';
+        filter.sortBy = 'name';
+        filter.sortDirection = 'desc';
 
-        expect(filter.queryParams.value).toMatchObject({
+        expect(filter.queryParams).toMatchObject({
             sort: 'name',
             direction: 'desc',
         });
@@ -85,16 +85,16 @@ describe('useFilter', () => {
             },
         });
 
-        filter.search.value = 'Phone';
-        filter.page.value = 5;
-        filter.perPage.value = 50;
-        filter.sortBy.value = 'name';
-        filter.sortDirection.value = 'asc';
+        filter.search = 'Phone';
+        filter.page = 5;
+        filter.perPage = 50;
+        filter.sortBy = 'name';
+        filter.sortDirection = 'asc';
         filter.filters.category_id = 7;
 
         filter.reset();
 
-        expect(filter.queryParams.value).toEqual({
+        expect(filter.queryParams).toEqual({
             category_id: 3,
             search: 'Laptop',
             page: 2,
@@ -108,7 +108,7 @@ describe('useFilter', () => {
         const onChange = vi.fn();
         const filter = useFilter({ onChange });
 
-        filter.search.value = 'Laptop';
+        filter.search = 'Laptop';
 
         await nextTick();
 
@@ -122,10 +122,10 @@ describe('useFilter', () => {
     it('resets page when search changes', () => {
         const filter = useFilter();
 
-        filter.page.value = 3;
-        filter.search.value = 'Laptop';
+        filter.page = 3;
+        filter.search = 'Laptop';
 
-        expect(filter.page.value).toBe(1);
+        expect(filter.page).toBe(1);
     });
 
     it('resets page when filters change', () => {
@@ -135,9 +135,9 @@ describe('useFilter', () => {
             },
         });
 
-        filter.page.value = 3;
+        filter.page = 3;
         filter.filters.category_id = 2;
 
-        expect(filter.page.value).toBe(1);
+        expect(filter.page).toBe(1);
     });
 });
