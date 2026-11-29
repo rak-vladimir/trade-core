@@ -1,4 +1,4 @@
-import { computed, reactive, ref, watch } from 'vue';
+import { reactive, watch } from 'vue';
 
 export type SortDirection = 'asc' | 'desc';
 export type FilterParams = Record<string, unknown>;
@@ -14,68 +14,56 @@ interface UseFilterOptions<TFilters extends FilterParams> {
 }
 
 export function useFilter<TFilters extends FilterParams = FilterParams>(options: UseFilterOptions<TFilters> = {}) {
-    const search = ref(options.initialSearch ?? '');
-    const page = ref(options.initialPage ?? 1);
-    const perPage = ref(options.initialPerPage ?? 15);
-    const sortBy = ref<string | null>(options.initialSortBy ?? null);
-    const sortDirection = ref<SortDirection>(options.initialSortDirection ?? 'asc');
+    const filter = reactive({
+        search: options.initialSearch ?? '',
+        page: options.initialPage ?? 1,
+        perPage: options.initialPerPage ?? 15,
+        sortBy: options.initialSortBy ?? null,
+        sortDirection: options.initialSortDirection ?? ('asc' as SortDirection),
+        filters: { ...options.initialFilters } as TFilters,
 
-    const filters = reactive({
-        ...options.initialFilters,
-    }) as TFilters;
+        get queryParams(): FilterParams {
+            return {
+                ...this.filters,
+                ...(this.search.trim() ? { search: this.search.trim() } : {}),
+                page: this.page,
+                per_page: this.perPage,
+                ...(this.sortBy ? { sort: this.sortBy, direction: this.sortDirection } : {}),
+            };
+        },
 
-    const queryParams = computed<FilterParams>(() => ({
-        ...filters,
-        ...(search.value.trim() ? { search: search.value.trim() } : {}),
-        page: page.value,
-        per_page: perPage.value,
-        ...(sortBy.value
-            ? {
-                  sort: sortBy.value,
-                  direction: sortDirection.value,
-              }
-            : {}),
-    }));
+        reset(): void {
+            this.search = options.initialSearch ?? '';
+            this.page = options.initialPage ?? 1;
+            this.perPage = options.initialPerPage ?? 15;
+            this.sortBy = options.initialSortBy ?? null;
+            this.sortDirection = options.initialSortDirection ?? 'asc';
+            this.page = options.initialPage ?? 1;
+            Object.assign(this.filters, options.initialFilters ?? {});
+        },
+    });
 
-    // Changing search or filters starts a new result set.
     watch(
-        search,
+        () => filter.search,
         () => {
-            page.value = 1;
+            filter.page = 1;
         },
         { flush: 'sync' },
     );
 
     watch(
-        filters,
+        () => filter.filters,
         () => {
-            page.value = 1;
+            filter.page = 1;
         },
         { deep: true, flush: 'sync' },
     );
 
-    function reset(): void {
-        search.value = options.initialSearch ?? '';
-        perPage.value = options.initialPerPage ?? 15;
-        sortBy.value = options.initialSortBy ?? null;
-        sortDirection.value = options.initialSortDirection ?? 'asc';
+    watch(
+        () => filter.queryParams,
+        (params) => options.onChange?.(params),
+        { deep: true, immediate: true },
+    );
 
-        Object.assign(filters, options.initialFilters ?? {});
-
-        // Set page last so reset preserves a custom initialPage.
-        page.value = options.initialPage ?? 1;
-    }
-
-    watch(queryParams, (params) => options.onChange?.(params), { deep: true });
-
-    return {
-        search,
-        page,
-        perPage,
-        sortBy,
-        sortDirection,
-        filters,
-        queryParams,
-        reset,
-    };
+    return filter;
 }
