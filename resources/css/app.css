@@ -44,8 +44,38 @@
         @apply mb-1.5 block text-sm font-medium text-gray-700;
     }
 
-    .input {
-        @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 transition outline-none placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
+    .input,
+    .select,
+    .textarea {
+        @apply w-full rounded-lg border border-gray-300
+        bg-white px-3 py-2 text-sm text-gray-900
+        shadow-sm outline-none transition-colors
+        placeholder:text-gray-400
+        hover:border-gray-400
+        focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20
+        disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500
+        dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
+        dark:placeholder:text-gray-500
+        dark:hover:border-gray-600 dark:focus:border-indigo-400;
+    }
+
+    .select {
+        @apply appearance-none pr-10;
+
+        &:not([multiple]) {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath fill-rule='evenodd' d='M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+        }
+
+        &[multiple] {
+            @apply pr-3;
+        }
+    }
+
+    .textarea {
+        @apply min-h-24 resize-y;
     }
 
     .input-error {
