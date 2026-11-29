@@ -23,5 +23,11 @@ export default typescriptEslint.config(
             },
         },
     },
+    {
+        files: ['**/*.vue'],
+        rules: {
+            'vue/require-default-prop': 'off',
+        },
+    },
     eslintConfigPrettier,
 );
