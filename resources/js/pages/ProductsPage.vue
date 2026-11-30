@@ -11,6 +11,7 @@ import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
+import Badge from '@/components/ui/Badge.vue';
 
 type ProductFilters = Record<string, unknown> & {
     category_id: number | null;
@@ -236,9 +237,9 @@ onMounted(loadCategories);
                             </td>
 
                             <td class="px-6 py-4">
-                                <span class="badge" :class="product.is_active ? 'badge-success' : 'badge-danger'">
+                                <Badge :variant="product.is_active ? 'success' : 'danger'">
                                     {{ product.is_active ? $t('catalog.products.active') : $t('catalog.products.inactive') }}
-                                </span>
+                                </Badge>
                             </td>
                         </tr>
 
