@@ -7,7 +7,6 @@ interface Props {
     type?: InputTypeHTMLAttribute;
     scale?: ControlScale;
 }
-
 withDefaults(defineProps<Props>(), {
     type: 'text',
     scale: 'md',

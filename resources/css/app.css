@@ -8,10 +8,27 @@
 }
 
 @layer components {
+    /* Control scales */
+
+    .control-sm {
+        @apply px-2 py-1.5 text-xs;
+    }
+
+    .control-md {
+        @apply px-3 py-2 text-sm;
+    }
+
+    .control-lg {
+        @apply px-4 py-3 text-base;
+    }
+
     /* Buttons */
 
     .btn {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2
+        rounded-lg font-medium transition-colors
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
+        disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .btn-primary {
@@ -30,29 +47,23 @@
         @apply bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900;
     }
 
-    .btn-sm {
-        @apply rounded-md px-3 py-1.5 text-xs;
+    .btn-block {
+        @apply w-full;
     }
 
-    .btn-lg {
-        @apply px-5 py-3 text-base;
-    }
-
-    /* Control scales */
-
-    .control-sm {
-        @apply px-2 py-1.5 text-xs;
-    }
-
-    .control-md {
-        @apply px-3 py-2 text-sm;
-    }
-
-    .control-lg {
-        @apply px-4 py-3 text-base;
+    .btn-spinner {
+        @apply size-4 animate-spin;
     }
 
     /* Toggle */
+
+    .toggle-label {
+        @apply inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-700;
+    }
+
+    .toggle-label:has(.toggle:disabled, .toggle-switch-input:disabled) {
+        @apply cursor-not-allowed opacity-60;
+    }
 
     .toggle {
         @apply size-4 shrink-0 cursor-pointer accent-indigo-600
@@ -77,6 +88,66 @@
         @apply accent-red-600;
     }
 
+    /* Switch */
+
+    .toggle-switch-input {
+        @apply sr-only;
+    }
+
+    .toggle-switch-track {
+        @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer
+        items-center rounded-full bg-gray-300 transition-colors;
+    }
+
+    .toggle-switch-thumb {
+        @apply pointer-events-none inline-block size-5
+        translate-x-0.5 rounded-full bg-white shadow-sm transition-transform;
+    }
+
+    .toggle-switch-input:checked + .toggle-switch-track {
+        @apply bg-indigo-600;
+    }
+
+    .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-5;
+    }
+
+    .toggle-switch-input:focus-visible + .toggle-switch-track {
+        @apply outline-2 outline-offset-2 outline-indigo-500;
+    }
+
+    .toggle-switch-input:disabled + .toggle-switch-track {
+        @apply cursor-not-allowed opacity-60;
+    }
+
+    .toggle-switch-input.toggle-error + .toggle-switch-track {
+        @apply bg-red-500;
+    }
+
+    .toggle-label-sm .toggle-switch-track {
+        @apply h-5 w-9;
+    }
+
+    .toggle-label-sm .toggle-switch-thumb {
+        @apply size-4;
+    }
+
+    .toggle-label-sm .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-4;
+    }
+
+    .toggle-label-lg .toggle-switch-track {
+        @apply h-7 w-12;
+    }
+
+    .toggle-label-lg .toggle-switch-thumb {
+        @apply size-6;
+    }
+
+    .toggle-label-lg .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-5;
+    }
+
     /* Form controls */
 
     .label {
@@ -87,8 +158,7 @@
     .select,
     .textarea {
         @apply w-full rounded-lg border border-gray-300
-        bg-white px-3 py-2 text-sm text-gray-900
-        shadow-sm outline-none transition-colors
+        bg-white text-gray-900 shadow-sm outline-none transition-colors
         placeholder:text-gray-400
         hover:border-gray-400
         focus:border-sky-500 focus:ring-2 focus:ring-sky-500/75
@@ -125,13 +195,11 @@
         @apply mt-1 text-sm text-red-600;
     }
 
-    /* Containers */
+    /* Cards */
 
     .card {
         @apply rounded-xl border border-gray-200 bg-white p-6 shadow-sm;
     }
-
-    /* Card variants */
 
     .card-sm {
         @apply p-4;

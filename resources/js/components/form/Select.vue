@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs } from 'vue';
+import { computed, inject } from 'vue';
 
 import { FIELD_CONTEXT_KEY } from './context';
 import type { ControlScale, SelectOption } from './types';
@@ -14,7 +14,6 @@ interface Props {
     scale?: ControlScale;
     placeholder?: string;
 }
-
 const props = withDefaults(defineProps<Props>(), {
     options: () => [],
     valueKey: 'id',
@@ -23,17 +22,13 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const model = defineModel<string | number | null>();
-
 const field = inject(FIELD_CONTEXT_KEY, null);
-const attrs = useAttrs();
 
 const selectId = computed(() => props.id ?? field?.id.value);
 const selectName = computed(() => props.name ?? field?.name.value);
-
 const describedBy = computed<string | undefined>(() => {
     return field?.describedBy.value;
 });
-
 const invalid = computed<boolean | undefined>(() => {
     return field?.invalid.value || undefined;
 });
