@@ -1,12 +1,11 @@
 import type { ComputedRef, InjectionKey } from 'vue';
 
 export interface FormContext {
-    errors: Record<string, string[]>;
-    processing: ComputedRef<boolean>;
-    hasErrors: ComputedRef<boolean>;
+    errors: Record<string, string>;
+    processing: boolean;
+    hasErrors: boolean;
     clearErrors: (...fields: string[]) => void;
-    setError: (field: string, messages: string | string[]) => void;
-    getError: (field: string) => string | undefined;
+    setError: (field: string, value: string | string[]) => void;
 }
 
 export interface FieldContext {

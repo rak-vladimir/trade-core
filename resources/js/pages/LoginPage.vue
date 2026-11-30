@@ -30,13 +30,13 @@ async function submit(): Promise<void> {
     form.clearErrors();
 
     try {
-        await auth.login(form.data);
+        await auth.login(form.data());
 
         const redirect = router.currentRoute.value.query.redirect;
 
         await router.replace(typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : { name: 'dashboard' });
     } catch (error: unknown) {
-        form.data.password = '';
+        form.password = '';
 
         if (error instanceof ApiError && error.hasValidationErrors) {
             Object.assign(form.errors, error.errors);
@@ -69,11 +69,11 @@ async function submit(): Promise<void> {
 
             <Form :form class="mt-8 space-y-5" @submit.prevent="submit">
                 <Field name="email" trans="auth.login.email" required>
-                    <Input v-model="form.data.email" type="email" autocomplete="username" required />
+                    <Input v-model="form.email" type="email" autocomplete="username" required />
                 </Field>
 
                 <Field name="password" trans="auth.login.password" required>
-                    <Input v-model="form.data.password" type="password" autocomplete="current-password" required />
+                    <Input v-model="form.password" type="password" autocomplete="current-password" required />
                 </Field>
 
                 <Button type="submit" :disabled="auth.isLoading" block>

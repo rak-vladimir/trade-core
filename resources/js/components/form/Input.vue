@@ -7,12 +7,15 @@ interface Props {
     type?: InputTypeHTMLAttribute;
     scale?: Size;
 }
+
 withDefaults(defineProps<Props>(), {
     type: 'text',
     scale: 'md',
 });
 
-const model = defineModel<string>();
+const model = defineModel<string>({
+    set: (value) => String(value ?? ''),
+});
 </script>
 
 <template>
