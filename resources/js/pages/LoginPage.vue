@@ -8,6 +8,7 @@ import { ApiError } from '@/services/api-errors';
 import Form from '@/components/form/Form.vue';
 import Field from '@/components/form/Field.vue';
 import Input from '@/components/form/Input.vue';
+import Button from '@/components/ui/Button.vue';
 
 interface LoginForm {
     email: string;
@@ -75,9 +76,9 @@ async function submit(): Promise<void> {
                     <Input v-model="form.data.password" type="password" autocomplete="current-password" required />
                 </Field>
 
-                <button type="submit" :disabled="auth.isLoading" class="btn btn-primary w-full">
+                <Button type="submit" :disabled="auth.isLoading" block>
                     {{ auth.isLoading ? $t('common.loading') : $t('auth.login.submit') }}
-                </button>
+                </Button>
             </Form>
         </div>
     </section>

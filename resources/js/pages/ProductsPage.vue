@@ -9,6 +9,7 @@ import i18n from '@/i18n';
 import Input from '@/components/form/Input.vue';
 import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
+import Button from '@/components/ui/Button.vue';
 
 type ProductFilters = Record<string, unknown> & {
     category_id: number | null;
@@ -188,9 +189,9 @@ onMounted(loadCategories);
             </div>
 
             <div class="flex justify-end">
-                <button type="button" class="btn btn-secondary btn-sm" @click="filter.reset()">
+                <Button variant="secondary" scale="sm" @click="filter.reset()">
                     {{ $t('actions.reset') }}
-                </button>
+                </Button>
             </div>
 
             <p v-if="categoriesError" role="alert" class="text-sm text-red-600">

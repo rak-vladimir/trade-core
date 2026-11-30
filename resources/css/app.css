@@ -36,7 +36,7 @@
     }
 
     .btn-secondary {
-        @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+        @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-400;
     }
 
     .btn-danger {
@@ -44,7 +44,7 @@
     }
 
     .btn-ghost {
-        @apply bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+        @apply bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-800;
     }
 
     .btn-block {
