@@ -10,6 +10,7 @@ import Input from '@/components/form/Input.vue';
 import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
 import Button from '@/components/ui/Button.vue';
+import Card from '@/components/ui/Card.vue';
 
 type ProductFilters = Record<string, unknown> & {
     category_id: number | null;
@@ -145,7 +146,7 @@ onMounted(loadCategories);
             </p>
         </div>
 
-        <div class="card space-y-4">
+        <Card class="space-y-4">
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <Field for="product-search" trans="catalog.products.search">
                     <Input
@@ -197,9 +198,9 @@ onMounted(loadCategories);
             <p v-if="categoriesError" role="alert" class="text-sm text-red-600">
                 {{ $t(`catalog.products.${categoriesError}`) }}
             </p>
-        </div>
+        </Card>
 
-        <div class="card overflow-hidden !p-0">
+        <Card class="overflow-hidden !p-0">
             <div v-if="error" role="alert" class="p-6 text-sm text-red-600">
                 {{ $t(`catalog.products.${error}`) }}
             </div>
@@ -271,6 +272,6 @@ onMounted(loadCategories);
                     </button>
                 </div>
             </div>
-        </div>
+        </Card>
     </section>
 </template>
