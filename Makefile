@@ -12,7 +12,7 @@ export LOCAL_GID
 
 .PHONY: init help config build up down restart ps logs \
 		shell artisan composer composer-install \
-		npm npm-install npm-ci key migrate seed fresh test
+		npm npm-install npm-ci npm-test key migrate seed fresh test
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*## .*$$' $(MAKEFILE_LIST) \
@@ -65,6 +65,9 @@ npm-install: ## Install npm dependencies
 
 npm-ci: ## Clean install from package-lock.json
 	$(COMPOSE) run --rm --no-deps node npm ci
+
+npm-test: ## Run frontend typecheck, tests and production build
+	$(COMPOSE) run --rm --no-deps node sh -c 'npm run typecheck && npm test && npm run build'
 
 key: ## Generate Laravel application key
 	$(COMPOSE) exec --user app app php artisan key:generate

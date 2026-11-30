@@ -29,5 +29,15 @@ export default typescriptEslint.config(
             'vue/require-default-prop': 'off',
         },
     },
+    {
+        rules: {
+            'vue/multi-word-component-names': [
+                'error',
+                {
+                    ignores: ['Form', 'Field', 'Input', 'Select', 'Textarea'],
+                },
+            ],
+        },
+    },
     eslintConfigPrettier,
 );
