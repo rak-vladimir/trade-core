@@ -115,7 +115,15 @@
             "total": "Total",
             "empty": "No products found",
             "loadError": "Unable to load products",
-            "categoriesLoadError": "Unable to load categories"
+            "categoriesLoadError": "Unable to load categories",
+            "create": "Create product",
+            "edit": "Edit product",
+            "formDescription": "Enter the product details.",
+            "formLoadError": "Unable to load product data",
+            "saveError": "Unable to save product",
+            "unit": "Unit",
+            "currency": "Currency",
+            "details": "Description"
         }
     }
 }

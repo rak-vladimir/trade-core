@@ -116,14 +116,20 @@ onMounted(loadCategories);
 
 <template>
     <section class="space-y-6">
-        <div>
-            <h1 class="text-2xl font-semibold">
-                {{ $t('catalog.products.title') }}
-            </h1>
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold">
+                    {{ $t('catalog.products.title') }}
+                </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
-                {{ $t('catalog.products.description') }}
-            </p>
+                <p class="mt-1 text-sm text-gray-500">
+                    {{ $t('catalog.products.description') }}
+                </p>
+            </div>
+
+            <RouterLink :to="{ name: 'products.create' }" class="btn btn-primary control-md shrink-0">
+                {{ $t('catalog.products.create') }}
+            </RouterLink>
         </div>
 
         <Card class="space-y-4">
@@ -204,7 +210,9 @@ onMounted(loadCategories);
                             </td>
 
                             <td class="px-6 py-4 font-medium text-gray-900">
-                                {{ product.name }}
+                                <RouterLink :to="{ name: 'products.edit', params: { id: product.id } }" class="hover:text-blue-600">
+                                    {{ product.name }}
+                                </RouterLink>
                             </td>
 
                             <td class="px-6 py-4 text-gray-600">

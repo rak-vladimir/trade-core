@@ -19,6 +19,18 @@ const router = createRouter({
             meta: { requiresAuth: true },
         },
         {
+            path: '/products/create',
+            name: 'products.create',
+            component: () => import('@/pages/ProductFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/products/:id/edit',
+            name: 'products.edit',
+            component: () => import('@/pages/ProductFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
             path: '/login',
             name: 'login',
             component: () => import('@/pages/LoginPage.vue'),

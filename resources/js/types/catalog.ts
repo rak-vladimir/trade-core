@@ -1,3 +1,13 @@
+export interface PaginatedResponse<T> {
+    data: T[];
+    meta: {
+        current_page: number;
+        last_page: number;
+        per_page: number;
+        total: number;
+    };
+}
+
 export interface Category {
     id: number;
     parent_id: number | null;
@@ -30,12 +40,16 @@ export interface Product {
     created_at: string;
 }
 
-export interface PaginatedResponse<T> {
-    data: T[];
-    meta: {
-        current_page: number;
-        last_page: number;
-        per_page: number;
-        total: number;
-    };
+export interface Unit {
+    id: number;
+    code: string;
+    decimal_places: number;
+}
+
+export interface Currency {
+    id: number;
+    code: string;
+    name: string;
+    symbol: string;
+    decimal_places: number;
 }
