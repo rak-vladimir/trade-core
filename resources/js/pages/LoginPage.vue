@@ -5,6 +5,9 @@ import { computed, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useForm } from '@/composables/useForm';
 import { ApiError } from '@/services/api-errors';
+import Form from '@/components/form/Form.vue';
+import Field from '@/components/form/Field.vue';
+import Input from '@/components/form/Input.vue';
 
 interface LoginForm {
     email: string;
@@ -63,43 +66,19 @@ async function submit(): Promise<void> {
                 {{ $t('auth.login.errors.sessionCheck') }}
             </div>
 
-            <form class="mt-8 space-y-5" @submit.prevent="submit">
-                <div>
-                    <label for="email" class="label">
-                        {{ $t('auth.login.email') }}
-                    </label>
+            <Form :form class="mt-8 space-y-5" @submit.prevent="submit">
+                <Field name="email" trans="auth.login.email" required>
+                    <Input v-model="form.data.email" type="email" autocomplete="username" required />
+                </Field>
 
-                    <input
-                        id="email"
-                        v-model="form.data.email"
-                        type="email"
-                        autocomplete="username"
-                        required
-                        class="input"
-                        :class="'input' + (form.errors.email ? ' input-error' : '')"
-                    />
-
-                    <p v-if="form.errors.email" class="field-error">
-                        {{ form.errors.email[0] }}
-                    </p>
-                </div>
-
-                <div>
-                    <label for="password" class="label">
-                        {{ $t('auth.login.password') }}
-                    </label>
-
-                    <input id="password" v-model="form.data.password" type="password" autocomplete="current-password" required class="input" />
-
-                    <p v-if="form.errors.password" class="field-error">
-                        {{ form.errors.password[0] }}
-                    </p>
-                </div>
+                <Field name="password" trans="auth.login.password" required>
+                    <Input v-model="form.data.password" type="password" autocomplete="current-password" required />
+                </Field>
 
                 <button type="submit" :disabled="auth.isLoading" class="btn btn-primary w-full">
                     {{ auth.isLoading ? $t('common.loading') : $t('auth.login.submit') }}
                 </button>
-            </form>
+            </Form>
         </div>
     </section>
 </template>

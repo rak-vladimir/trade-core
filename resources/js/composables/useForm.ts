@@ -71,9 +71,23 @@ export function useForm<T extends FormData>(initialData: T) {
     }
 
     /**
+     * Set validation error for a field.
+     */
+    function setError(field: string, messages: string | string[]): void {
+        errors[field] = Array.isArray(messages) ? messages : [messages];
+    }
+
+    /**
+     * Get the first validation error for a field.
+     */
+    function getError(field: string): string | undefined {
+        return errors[field]?.[0];
+    }
+
+    /**
      * Clear validation errors.
      */
-    function clearErrors(...fields: (keyof T)[]): void {
+    function clearErrors(...fields: string[]): void {
         if (fields.length === 0) {
             for (const key of Object.keys(errors)) {
                 delete errors[key];
@@ -83,7 +97,11 @@ export function useForm<T extends FormData>(initialData: T) {
         }
 
         for (const field of fields) {
-            delete errors[String(field)];
+            for (const key of Object.keys(errors)) {
+                if (key === field || key.startsWith(`${field}.`)) {
+                    delete errors[key];
+                }
+            }
         }
     }
 
@@ -148,7 +166,7 @@ export function useForm<T extends FormData>(initialData: T) {
     for (const key of Object.keys(data) as (keyof T)[]) {
         watch(
             () => data[key],
-            () => clearErrors(key),
+            () => clearErrors(String(key)),
             { deep: true },
         );
     }
@@ -161,6 +179,8 @@ export function useForm<T extends FormData>(initialData: T) {
         only,
         except,
         transform,
+        setError,
+        getError,
         clearErrors,
         reset,
         submit,
