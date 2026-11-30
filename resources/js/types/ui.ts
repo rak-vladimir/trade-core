@@ -1,0 +1,5 @@
+export type Size = 'sm' | 'md' | 'lg';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+export type AlertVariant = 'success' | 'danger' | 'warning' | 'info';
+export type CardVariant = 'default' | 'flat';

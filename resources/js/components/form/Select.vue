@@ -2,7 +2,8 @@
 import { computed, inject } from 'vue';
 
 import { FIELD_CONTEXT_KEY } from './context';
-import type { ControlScale, SelectOption } from './types';
+import type { SelectOption } from './types';
+import type { Size } from '@/types/ui';
 
 interface Props {
     id?: string;
@@ -11,7 +12,7 @@ interface Props {
     valueKey?: string;
     labelKey?: string;
     keyKey?: string;
-    scale?: ControlScale;
+    scale?: Size;
     placeholder?: string;
 }
 const props = withDefaults(defineProps<Props>(), {

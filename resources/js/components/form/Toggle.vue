@@ -2,14 +2,14 @@
 import { computed, inject, useId } from 'vue';
 
 import { FIELD_CONTEXT_KEY } from './context';
-import type { ControlScale } from './types';
+import type { Size } from '@/types/ui';
 
 type ToggleType = 'check' | 'radio' | 'switch';
 type ToggleValue = boolean | string | number;
 
 interface Props {
     type?: ToggleType;
-    scale?: ControlScale;
+    scale?: Size;
     value?: string | number;
     id?: string;
     name?: string;

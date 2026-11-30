@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
-type ControlScale = 'sm' | 'md' | 'lg';
+import type { ButtonVariant, Size } from '@/types/ui';
+
 type ButtonType = 'button' | 'submit' | 'reset';
 
 interface Props {
     variant?: ButtonVariant;
-    scale?: ControlScale;
+    scale?: Size;
     type?: ButtonType;
     disabled?: boolean;
     loading?: boolean;

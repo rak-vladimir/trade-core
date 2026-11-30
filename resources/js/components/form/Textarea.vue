@@ -2,12 +2,12 @@
 import { computed, inject } from 'vue';
 
 import { FIELD_CONTEXT_KEY } from './context';
-import type { ControlScale } from './types';
+import type { Size } from '@/types/ui';
 
 interface Props {
     id?: string;
     name?: string;
-    scale?: ControlScale;
+    scale?: Size;
 }
 const props = withDefaults(defineProps<Props>(), {
     scale: 'md',

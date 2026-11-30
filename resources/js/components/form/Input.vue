@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { InputTypeHTMLAttribute } from 'vue';
 
-import type { ControlScale } from './types';
+import type { Size } from '@/types/ui';
 
 interface Props {
     type?: InputTypeHTMLAttribute;
-    scale?: ControlScale;
+    scale?: Size;
 }
 withDefaults(defineProps<Props>(), {
     type: 'text',
