@@ -67,7 +67,7 @@ npm-ci: ## Clean install from package-lock.json
 	$(COMPOSE) run --rm --no-deps node npm ci
 
 npm-test: ## Run frontend typecheck, tests and production build
-	$(COMPOSE) run --rm --no-deps node sh -c 'npm run typecheck && npm test && npm run build'
+	$(COMPOSE) run --rm --no-deps node sh -c 'npm run typecheck && npm run lint && npm test && npm run build'
 
 key: ## Generate Laravel application key
 	$(COMPOSE) exec --user app app php artisan key:generate
