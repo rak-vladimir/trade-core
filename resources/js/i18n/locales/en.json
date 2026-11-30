@@ -77,14 +77,17 @@
         "back": "Back",
         "close": "Close",
         "confirm": "Confirm",
-        "back_to_dashboard": "Back to dashboard"
+        "back_to_dashboard": "Back to dashboard",
+        "previous": "Previous",
+        "next": "Next"
     },
     "common": {
         "loading": "Loading...",
         "noData": "No data available",
         "success": "Operation completed successfully",
         "error": "Something went wrong",
-        "language": "Language"
+        "language": "Language",
+        "pagination": "Pagination"
     },
     "errors": {
         "page_not_found": "Page not found",
@@ -110,8 +113,6 @@
             "active": "Active",
             "inactive": "Inactive",
             "total": "Total",
-            "previous": "Previous",
-            "next": "Next",
             "empty": "No products found",
             "loadError": "Unable to load products",
             "categoriesLoadError": "Unable to load categories"

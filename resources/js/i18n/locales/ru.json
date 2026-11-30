@@ -77,14 +77,17 @@
         "back": "Назад",
         "close": "Закрыть",
         "confirm": "Подтвердить",
-        "back_to_dashboard": "Back to dashboard"
+        "back_to_dashboard": "Вернуться на панель управления",
+        "previous": "Назад",
+        "next": "Вперёд"
     },
     "common": {
         "loading": "Загрузка...",
         "noData": "Нет данных",
         "success": "Операция успешно выполнена",
         "error": "Произошла ошибка",
-        "language": "Язык"
+        "language": "Язык",
+        "pagination": "Пагинация"
     },
     "errors": {
         "page_not_found": "Страница не найдена",
@@ -110,8 +113,6 @@
             "active": "Активен",
             "inactive": "Неактивен",
             "total": "Всего",
-            "previous": "Назад",
-            "next": "Вперёд",
             "empty": "Товары не найдены",
             "loadError": "Не удалось загрузить товары",
             "categoriesLoadError": "Не удалось загрузить категории"

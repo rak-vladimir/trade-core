@@ -12,6 +12,7 @@ import Select from '@/components/form/Select.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Pagination from '@/components/ui/Pagination.vue';
 
 type ProductFilters = Record<string, unknown> & {
     category_id: number | null;
@@ -48,22 +49,6 @@ const filter = useFilter<ProductFilters>({
     onChange: (params) => void loadProducts(params),
 });
 
-const canGoPrevious = computed(() => filter.page > 1);
-
-const canGoNext = computed(() => filter.page < pagination.value.last_page);
-
-function previousPage(): void {
-    if (canGoPrevious.value) {
-        filter.page--;
-    }
-}
-
-function nextPage(): void {
-    if (canGoNext.value) {
-        filter.page++;
-    }
-}
-
 const categoryOptions = computed(() => {
     const result: CategoryOption[] = [];
 
@@ -83,12 +68,6 @@ const categoryOptions = computed(() => {
 
     return result;
 });
-
-/*function setCategory(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-
-    filter.filters.category_id = value ? Number(value) : null;
-}*/
 
 async function loadProducts(params: FilterParams): Promise<void> {
     const currentRequestId = ++requestId;
@@ -261,17 +240,7 @@ onMounted(loadCategories);
             <div class="flex flex-col gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-sm text-gray-500">{{ $t('catalog.products.total') }}: {{ pagination.total }}</p>
 
-                <div class="flex items-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm" :disabled="!canGoPrevious || isLoading" @click="previousPage">
-                        {{ $t('catalog.products.previous') }}
-                    </button>
-
-                    <span class="text-sm text-gray-600"> {{ pagination.current_page }} / {{ pagination.last_page }} </span>
-
-                    <button type="button" class="btn btn-secondary btn-sm" :disabled="!canGoNext || isLoading" @click="nextPage">
-                        {{ $t('catalog.products.next') }}
-                    </button>
-                </div>
+                <Pagination v-model:page="filter.page" :last-page="pagination.last_page" :disabled="isLoading" />
             </div>
         </Card>
     </section>
