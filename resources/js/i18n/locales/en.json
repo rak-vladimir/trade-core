@@ -89,5 +89,32 @@
     "errors": {
         "page_not_found": "Page not found",
         "network": "Unable to connect to the server. Please check your connection."
+    },
+    "catalog": {
+        "products": {
+            "title": "Products",
+            "description": "Product catalog and product details",
+            "search": "Search",
+            "searchPlaceholder": "Name or SKU",
+            "category": "Category",
+            "allCategories": "All categories",
+            "sortBy": "Sort by",
+            "sortDirection": "Sort direction",
+            "ascending": "Ascending",
+            "descending": "Descending",
+            "sku": "SKU",
+            "name": "Name",
+            "price": "Price",
+            "createdAt": "Created at",
+            "status": "Status",
+            "active": "Active",
+            "inactive": "Inactive",
+            "total": "Total",
+            "previous": "Previous",
+            "next": "Next",
+            "empty": "No products found",
+            "loadError": "Unable to load products",
+            "categoriesLoadError": "Unable to load categories"
+        }
     }
 }

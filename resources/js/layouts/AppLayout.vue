@@ -33,6 +33,16 @@ async function handleLogout(): Promise<void> {
                 <span class="text-xl font-semibold tracking-tight"> TradeCore </span>
 
                 <div class="flex items-center gap-1" role="group" :aria-label="$t('common.language')">
+                    <template v-if="auth.isAuthenticated">
+                        <RouterLink
+                            :to="{ name: 'products' }"
+                            class="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            active-class="bg-gray-100 text-gray-900"
+                        >
+                            {{ $t('navigation.products') }}
+                        </RouterLink>
+                    </template>
+
                     <span class="mr-2 text-sm text-gray-500">
                         {{ $t('common.language') }}
                     </span>

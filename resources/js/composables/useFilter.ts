@@ -34,12 +34,13 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
 
         reset(): void {
             this.search = options.initialSearch ?? '';
-            this.page = options.initialPage ?? 1;
             this.perPage = options.initialPerPage ?? 15;
             this.sortBy = options.initialSortBy ?? null;
             this.sortDirection = options.initialSortDirection ?? 'asc';
-            this.page = options.initialPage ?? 1;
+
             Object.assign(this.filters, options.initialFilters ?? {});
+
+            this.page = options.initialPage ?? 1;
         },
     });
 
