@@ -7,14 +7,20 @@ use App\Http\Requests\Api\V1\Catalog\IndexProductRequest;
 use App\Http\Requests\Api\V1\Catalog\StoreProductRequest;
 use App\Http\Requests\Api\V1\Catalog\UpdateProductRequest;
 use App\Http\Resources\Api\V1\Catalog\ProductResource;
-use App\Models\Category;
 use App\Models\Product;
+use App\Services\Catalog\CategoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
+    public function __construct(
+        private readonly CategoryService $categoryService,
+    )
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -37,7 +43,7 @@ class ProductController extends Controller
         }
 
         if (isset($filters['category_id'])) {
-            $categoryIds = $this->getCategoryTreeIds(
+            $categoryIds = $this->categoryService->getActiveDescendantIds(
                 (int)$filters['category_id'],
             );
 
@@ -76,7 +82,7 @@ class ProductController extends Controller
      */
     public function store(StoreProductRequest $request): JsonResponse
     {
-        $product = Product::query()->create($request->validated());
+        $product = Product::create($request->validated());
 
         $product->load(['category', 'unit', 'currency']);
 
@@ -133,32 +139,5 @@ class ProductController extends Controller
 
             return response()->json(null, 204);
         });
-    }
-
-    /**
-     * Get the selected category and all its descendants.
-     *
-     * @return array<int>
-     */
-    private function getCategoryTreeIds(int $categoryId): array
-    {
-        $childrenByParent = Category::query()
-            ->where('is_active', true)
-            ->get(['id', 'parent_id'])
-            ->groupBy('parent_id');
-
-        $categoryIds = [$categoryId];
-        $queue = [$categoryId];
-
-        while ($queue !== []) {
-            $parentId = array_shift($queue);
-
-            foreach ($childrenByParent->get($parentId, []) as $child) {
-                $categoryIds[] = $child->id;
-                $queue[] = $child->id;
-            }
-        }
-
-        return $categoryIds;
     }
 }

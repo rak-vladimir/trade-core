@@ -45,53 +45,6 @@ class CategoryIndexTest extends TestCase
             ->assertJsonPath('data.0.children.0.name', 'Computers');
     }
 
-    public function test_it_does_not_return_inactive_categories(): void
-    {
-        $user = User::factory()->create();
-
-        $activeCategory = Category::factory()->create([
-            'name'      => 'Electronics',
-            'is_active' => true,
-        ]);
-
-        Category::factory()->create([
-            'name'      => 'Archived',
-            'is_active' => false,
-        ]);
-
-        $response = $this->actingAs($user)
-            ->getJson('/api/v1/categories');
-
-        $response
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $activeCategory->id);
-    }
-
-    public function test_it_does_not_return_inactive_children(): void
-    {
-        $user = User::factory()->create();
-
-        $parent = Category::factory()->create([
-            'name'      => 'Electronics',
-            'is_active' => true,
-        ]);
-
-        Category::factory()->create([
-            'name'      => 'Archived',
-            'parent_id' => $parent->id,
-            'is_active' => false,
-        ]);
-
-        $response = $this->actingAs($user)
-            ->getJson('/api/v1/categories');
-
-        $response
-            ->assertOk()
-            ->assertJsonPath('data.0.id', $parent->id)
-            ->assertJsonCount(0, 'data.0.children');
-    }
-
     public function test_it_returns_categories_with_multiple_nesting_levels(): void
     {
         $user = User::factory()->create();
@@ -152,5 +105,92 @@ class CategoryIndexTest extends TestCase
             ->assertJsonPath('data.1.id', $rootB->id)
             ->assertJsonPath('data.0.children.0.name', 'C Supplies')
             ->assertJsonPath('data.0.children.1.name', 'Z Computers');
+    }
+
+    public function test_it_returns_all_categories_without_activity_filter(): void
+    {
+        $user = User::factory()->create();
+
+        Category::factory()->create([
+            'name' => 'Active',
+            'is_active' => true,
+        ]);
+
+        Category::factory()->create([
+            'name' => 'Inactive',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/categories')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
+
+
+    public function test_it_filters_categories_by_activity(): void
+    {
+        $user = User::factory()->create();
+
+        $active = Category::factory()->create([
+            'name' => 'Active',
+            'is_active' => true,
+        ]);
+
+        $inactive = Category::factory()->create([
+            'name' => 'Inactive',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/categories?is_active=true')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $active->id);
+
+        $this->getJson('/api/v1/categories?is_active=false')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $inactive->id);
+    }
+
+    public function test_it_searches_categories_by_name(): void
+    {
+        $user = User::factory()->create();
+
+        $matched = Category::factory()->create([
+            'name' => 'Smartphones',
+        ]);
+
+        Category::factory()->create([
+            'name' => 'Laptops',
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/categories?search=phone')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matched->id);
+    }
+
+    public function test_search_preserves_parent_categories_in_tree(): void
+    {
+        $user = User::factory()->create();
+
+        $parent = Category::factory()->create([
+            'name' => 'Electronics',
+        ]);
+
+        $child = Category::factory()->create([
+            'name' => 'Smartphones',
+            'parent_id' => $parent->id,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/api/v1/categories?search=phone')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $parent->id)
+            ->assertJsonPath('data.0.children.0.id', $child->id);
     }
 }
