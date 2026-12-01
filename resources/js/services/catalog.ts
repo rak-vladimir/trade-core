@@ -16,8 +16,10 @@ export async function getProduct(id: number): Promise<Product> {
     return data.data;
 }
 
-export async function getCategories(): Promise<Category[]> {
-    const { data } = await api.get<{ data: Category[] }>('/categories');
+export async function getCategories(params: FilterParams = {}): Promise<Category[]> {
+    const { data } = await api.get<{ data: Category[] }>('/categories', {
+        params,
+    });
 
     return data.data;
 }

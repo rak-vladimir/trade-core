@@ -97,7 +97,7 @@ async function loadProducts(params: FilterParams): Promise<void> {
 
 async function loadCategories(): Promise<void> {
     try {
-        categories.value = await getCategories();
+        categories.value = await getCategories({ is_active: true });
     } catch {
         categoriesError.value = 'categoriesLoadError';
     }

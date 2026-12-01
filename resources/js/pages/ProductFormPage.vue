@@ -98,7 +98,7 @@ async function loadData(): Promise<void> {
 
     try {
         const [loadedCategories, loadedUnits, loadedCurrencies, product] = await Promise.all([
-            getCategories(),
+            getCategories({ is_active: true }),
             getUnits(),
             getCurrencies(),
             isEdit.value ? getProduct(productId.value) : Promise.resolve(null),

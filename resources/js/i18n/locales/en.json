@@ -124,6 +124,19 @@
             "unit": "Unit",
             "currency": "Currency",
             "details": "Description"
+        },
+        "categories": {
+            "title": "Categories",
+            "description": "Manage product categories",
+            "search": "Search",
+            "searchPlaceholder": "Category name",
+            "name": "Name",
+            "status": "Status",
+            "allStatuses": "All statuses",
+            "active": "Active",
+            "inactive": "Inactive",
+            "empty": "No categories found",
+            "loadError": "Unable to load categories"
         }
     }
 }

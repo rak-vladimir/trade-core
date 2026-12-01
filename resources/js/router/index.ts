@@ -13,6 +13,17 @@ const router = createRouter({
             meta: { requiresAuth: true },
         },
         {
+            path: '/login',
+            name: 'login',
+            component: () => import('@/pages/LoginPage.vue'),
+            meta: { guestOnly: true },
+        },
+        {
+            path: '/:pathMatch(.*)*',
+            name: 'not-found',
+            component: () => import('@/pages/NotFoundPage.vue'),
+        },
+        {
             path: '/products',
             name: 'products',
             component: () => import('@/pages/ProductsPage.vue'),
@@ -31,15 +42,10 @@ const router = createRouter({
             meta: { requiresAuth: true },
         },
         {
-            path: '/login',
-            name: 'login',
-            component: () => import('@/pages/LoginPage.vue'),
-            meta: { guestOnly: true },
-        },
-        {
-            path: '/:pathMatch(.*)*',
-            name: 'not-found',
-            component: () => import('@/pages/NotFoundPage.vue'),
+            path: '/categories',
+            name: 'categories',
+            component: () => import('@/pages/CategoriesPage.vue'),
+            meta: { requiresAuth: true },
         },
     ],
 });
