@@ -10,7 +10,7 @@ export interface FormContext {
 
 export interface FieldContext {
     id: ComputedRef<string>;
-    name: ComputedRef<string | undefined>;
+    name: ComputedRef<string>;
     describedBy: ComputedRef<string | undefined>;
     invalid: ComputedRef<boolean>;
     error: ComputedRef<string | undefined>;

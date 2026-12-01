@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue';
-
-import { FIELD_CONTEXT_KEY } from './context';
+import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { Size } from '@/types/ui';
 
 interface Props {
@@ -9,31 +7,24 @@ interface Props {
     name?: string;
     scale?: Size;
 }
+
 const props = withDefaults(defineProps<Props>(), {
     scale: 'md',
 });
 
 const model = defineModel<string>();
-const field = inject(FIELD_CONTEXT_KEY, null);
 
-const textareaId = computed(() => props.id ?? field?.id.value);
-const textareaName = computed(() => props.name ?? field?.name.value);
-const describedBy = computed<string | undefined>(() => {
-    return field?.describedBy.value;
-});
-const invalid = computed<boolean | undefined>(() => {
-    return field?.invalid.value || undefined;
-});
+const { id, name, describedBy, invalid } = useFieldAttributes(props);
 </script>
 
 <template>
     <textarea
-        :id="textareaId"
+        :id="id"
         v-model="model"
-        :name="textareaName"
+        :name="name"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         class="textarea"
-        :class="[`control-${props.scale}`, { 'input-error': field?.invalid.value }]"
+        :class="[`control-${props.scale}`, { 'input-error': invalid }]"
     />
 </template>

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue';
-
-import { FIELD_CONTEXT_KEY } from './context';
+import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { SelectOption } from './types';
 import type { Size } from '@/types/ui';
 
@@ -15,6 +13,7 @@ interface Props {
     scale?: Size;
     placeholder?: string;
 }
+
 const props = withDefaults(defineProps<Props>(), {
     options: () => [],
     valueKey: 'id',
@@ -23,16 +22,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const model = defineModel<string | number | null>();
-const field = inject(FIELD_CONTEXT_KEY, null);
 
-const selectId = computed(() => props.id ?? field?.id.value);
-const selectName = computed(() => props.name ?? field?.name.value);
-const describedBy = computed<string | undefined>(() => {
-    return field?.describedBy.value;
-});
-const invalid = computed<boolean | undefined>(() => {
-    return field?.invalid.value || undefined;
-});
+const { id, name, describedBy, invalid } = useFieldAttributes(props);
 
 function getOptionProperty(option: SelectOption, property: string): unknown {
     if (typeof option === 'string') {
@@ -71,13 +62,13 @@ function isOptionDisabled(option: SelectOption): boolean {
 
 <template>
     <select
-        :id="selectId"
+        :id="id"
         v-model="model"
-        :name="selectName"
+        :name="name"
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         class="select"
-        :class="[`control-${props.scale}`, { 'input-error': field?.invalid.value }]"
+        :class="[`control-${props.scale}`, { 'input-error': invalid }]"
     >
         <option v-if="placeholder" :value="null" disabled>
             {{ placeholder }}

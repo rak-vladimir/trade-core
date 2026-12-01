@@ -15,6 +15,7 @@ interface Props {
     hint?: string;
     error?: string;
 }
+
 const props = withDefaults(defineProps<Props>(), {
     required: false,
 });
@@ -22,11 +23,18 @@ const props = withDefaults(defineProps<Props>(), {
 const form = inject(FORM_CONTEXT_KEY, null);
 
 const generatedId = useId();
-const fieldId = computed(() => props.for ?? generatedId);
+
+const fieldId = computed(() => props.for ?? props.name ?? generatedId);
+const fieldName = computed(() => props.name ?? props.for ?? generatedId);
+
 const hintId = computed(() => `${fieldId.value}-hint`);
 const errorId = computed(() => `${fieldId.value}-error`);
-const error = computed(() => props.error ?? (props.name ? form?.errors[props.name] : undefined));
+
+const errorKey = computed(() => props.name ?? props.for);
+const error = computed(() => props.error ?? (errorKey.value ? form?.errors[errorKey.value] : undefined));
+
 const invalid = computed(() => Boolean(error.value));
+
 const describedBy = computed(() => {
     const ids: string[] = [];
 
@@ -43,7 +51,7 @@ const describedBy = computed(() => {
 
 provide(FIELD_CONTEXT_KEY, {
     id: fieldId,
-    name: computed(() => props.name),
+    name: fieldName,
     describedBy,
     invalid,
     error,
