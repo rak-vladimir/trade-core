@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFieldAttributes } from '@/composables/useFieldAttributes';
-import type { Size } from '@/types/ui';
+import type { FormValue, Size } from '@/types/ui';
 
 interface Props {
     id?: string;
@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<Props>(), {
     scale: 'md',
 });
 
-const model = defineModel<string>();
+const model = defineModel<FormValue>({ default: '' });
 
 const { id, name, describedBy, invalid } = useFieldAttributes(props);
 </script>

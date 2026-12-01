@@ -2,7 +2,7 @@
 import type { InputTypeHTMLAttribute } from 'vue';
 
 import { useFieldAttributes } from '@/composables/useFieldAttributes';
-import type { Size } from '@/types/ui';
+import type { FormValue, Size } from '@/types/ui';
 
 interface Props {
     id?: string;
@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const { id, name, describedBy, invalid } = useFieldAttributes(props);
 
-const model = defineModel<string>({
+const model = defineModel<FormValue>({
     set: (value) => String(value ?? ''),
 });
 </script>
