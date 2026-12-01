@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useAttrs } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 
 import type { ButtonVariant, Size } from '@/types/ui';
+
+defineOptions({
+    inheritAttrs: false,
+});
 
 type ButtonType = 'button' | 'submit' | 'reset';
 
@@ -12,6 +17,7 @@ interface Props {
     disabled?: boolean;
     loading?: boolean;
     block?: boolean;
+    to?: RouteLocationRaw;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -23,6 +29,10 @@ const props = withDefaults(defineProps<Props>(), {
     block: false,
 });
 
+const attrs = useAttrs();
+
+const isUnavailable = computed(() => props.disabled || props.loading);
+
 const classes = computed(() => [
     'btn',
     `btn-${props.variant}`,
@@ -31,19 +41,37 @@ const classes = computed(() => [
         'btn-block': props.block,
     },
 ]);
+
+function handleLinkClick(event: MouseEvent, navigate: (event?: MouseEvent) => void) {
+    if (isUnavailable.value) {
+        event.preventDefault();
+        return;
+    }
+
+    navigate(event);
+}
 </script>
 
 <template>
-    <button :type="type" :class="classes" :disabled="disabled || loading" :aria-busy="loading || undefined">
-        <svg v-if="loading" class="btn-spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
+    <RouterLink v-if="to" v-slot="{ href, navigate }" :to="to" custom>
+        <a
+            v-bind="attrs"
+            :href="href"
+            :class="classes"
+            :aria-disabled="isUnavailable || undefined"
+            :aria-busy="loading || undefined"
+            :tabindex="isUnavailable ? -1 : undefined"
+            @click="handleLinkClick($event, navigate)"
+        >
+            <slot name="leading" />
+            <slot />
+            <slot name="trailing" />
+        </a>
+    </RouterLink>
 
-        <slot v-if="!loading" name="leading" />
-
+    <button v-else v-bind="attrs" :type="type" :class="classes" :disabled="isUnavailable" :aria-busy="loading || undefined">
+        <slot name="leading" />
         <slot />
-
         <slot name="trailing" />
     </button>
 </template>
