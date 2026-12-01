@@ -82,4 +82,4 @@ fresh: ## Drop all tables and recreate the database
 	$(COMPOSE) exec --user app app php artisan migrate:fresh
 
 test: ## Run Laravel tests
-	$(COMPOSE) exec --user app app sh -lc 'export APP_ENV=testing DB_CONNECTION=pgsql DB_HOST=database DB_PORT=5432 DB_DATABASE=trade_core_test DB_USERNAME=trade_core DB_PASSWORD=secret DB_URL=; php artisan config:clear && php artisan test'
+	$(COMPOSE) exec --user app app sh -lc 'export APP_ENV=testing DB_CONNECTION=pgsql DB_HOST=database DB_PORT=5432 DB_DATABASE=trade_core_test DB_USERNAME=trade_core DB_PASSWORD=secret DB_URL=; php artisan config:clear && php artisan test $(ARGS)'
