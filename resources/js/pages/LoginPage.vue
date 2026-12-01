@@ -9,6 +9,7 @@ import Form from '@/components/form/Form.vue';
 import Field from '@/components/form/Field.vue';
 import Input from '@/components/form/Input.vue';
 import Button from '@/components/ui/Button.vue';
+import Alert from '@/components/ui/Alert.vue';
 
 interface LoginForm {
     email: string;
@@ -55,24 +56,24 @@ async function submit(): Promise<void> {
                 {{ $t('auth.login.title') }}
             </h1>
 
-            <p class="mt-2 text-sm text-gray-500">
+            <p class="mt-2 mb-4 text-sm text-gray-500">
                 {{ $t('auth.login.description') }}
             </p>
 
-            <div v-if="generalError" role="alert" class="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            <Alert v-if="generalError" variant="danger">
                 {{ $t(`auth.login.errors.${generalError}`) }}
-            </div>
+            </Alert>
 
-            <div v-if="sessionCheckFailed" class="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            <Alert v-if="sessionCheckFailed" variant="danger">
                 {{ $t('auth.login.errors.sessionCheck') }}
-            </div>
+            </Alert>
 
-            <Form :form class="mt-8 space-y-5" @submit.prevent="submit">
-                <Field name="email" trans="auth.login.email" required>
+            <Form :form class="mt-4 space-y-5" @submit.prevent="submit">
+                <Field for="email" trans="auth.login.email" required>
                     <Input v-model="form.email" type="email" autocomplete="username" required />
                 </Field>
 
-                <Field name="password" trans="auth.login.password" required>
+                <Field for="password" trans="auth.login.password" required>
                     <Input v-model="form.password" type="password" autocomplete="current-password" required />
                 </Field>
 
