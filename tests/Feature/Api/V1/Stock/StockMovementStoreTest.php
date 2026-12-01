@@ -424,4 +424,99 @@ class StockMovementStoreTest extends TestCase
 
         $this->assertDatabaseCount('stock_movements', 0);
     }
+
+
+    public function test_invalid_quantities_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $invalidQuantities = [
+            '0',
+            '0.0000',
+            '-1.0000',
+            '1.12345',
+            '12345678901234567',
+            'invalid',
+        ];
+
+        $this->actingAs($user, 'sanctum');
+
+        foreach ($invalidQuantities as $quantity) {
+            $this->postJson('/api/v1/stock-movements/receipts', [
+                'product_id'      => $product->id,
+                'to_warehouse_id' => $warehouse->id,
+                'quantity'        => $quantity,
+            ])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('quantity');
+        }
+
+        $this->assertDatabaseCount('stocks', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_reference_and_comment_length_limits_are_enforced(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/stock-movements/receipts', [
+                'product_id'      => $product->id,
+                'to_warehouse_id' => $warehouse->id,
+                'quantity'        => '1.0000',
+                'reference'       => str_repeat('R', 256),
+                'comment'         => str_repeat('C', 2001),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'reference',
+                'comment',
+            ]);
+
+        $this->assertDatabaseCount('stocks', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_receipt_rejects_inactive_products_and_warehouses(): void
+    {
+        $user = User::factory()->create();
+
+        $inactiveProduct = Product::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $activeProduct = Product::factory()->create();
+
+        $inactiveWarehouse = Warehouse::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($user, 'sanctum');
+
+        $this->postJson('/api/v1/stock-movements/receipts', [
+            'product_id'      => $inactiveProduct->id,
+            'to_warehouse_id' => $inactiveWarehouse->id,
+            'quantity'        => '1.0000',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'product_id',
+                'to_warehouse_id',
+            ]);
+
+        $this->postJson('/api/v1/stock-movements/receipts', [
+            'product_id'      => $activeProduct->id,
+            'to_warehouse_id' => $inactiveWarehouse->id,
+            'quantity'        => '1.0000',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('to_warehouse_id');
+
+        $this->assertDatabaseCount('stocks', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
 }
