@@ -17,6 +17,13 @@ export interface Category {
     children?: Category[];
 }
 
+export interface CategoryData {
+    parent_id: number | null;
+    name: string;
+    description: string | null;
+    is_active: boolean;
+}
+
 export interface Product {
     id: number;
     sku: string;

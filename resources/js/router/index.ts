@@ -47,6 +47,18 @@ const router = createRouter({
             component: () => import('@/pages/CategoriesPage.vue'),
             meta: { requiresAuth: true },
         },
+        {
+            path: '/categories/create',
+            name: 'categories.create',
+            component: () => import('@/pages/CategoryFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/categories/:id/edit',
+            name: 'categories.edit',
+            component: () => import('@/pages/CategoryFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
     ],
 });
 

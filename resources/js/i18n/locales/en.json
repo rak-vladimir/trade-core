@@ -136,7 +136,20 @@
             "active": "Active",
             "inactive": "Inactive",
             "empty": "No categories found",
-            "loadError": "Unable to load categories"
+            "loadError": "Unable to load categories",
+            "create": "Create category",
+            "edit": "Edit category",
+            "parent": "Parent category",
+            "rootCategory": "No parent category",
+            "descriptionField": "Description",
+            "formDescription": "Enter the category details.",
+            "saveError": "Unable to save category",
+            "deactivate": "Deactivate",
+            "activate": "Activate",
+            "deactivateConfirm": "Deactivate this category? All its child categories will also be deactivated.",
+            "deleteConfirm": "Delete category “{name}”?",
+            "deleteConflict": "Cannot delete a category that has child categories or products.",
+            "actionError": "Unable to perform the category operation."
         }
     }
 }
