@@ -13,16 +13,6 @@ class StockTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * A basic feature test example.
-     */
-    public function test_example(): void
-    {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
-    }
-
     protected function setUp(): void
     {
         parent::setUp();

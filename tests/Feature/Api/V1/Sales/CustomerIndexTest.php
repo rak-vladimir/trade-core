@@ -3,20 +3,12 @@
 namespace Tests\Feature\Api\V1\Sales;
 
 use App\Models\Customer;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class CustomerIndexTest extends TestCase
+class CustomerIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->actingAs(User::factory()->create(), 'sanctum');
-    }
 
     public function test_authenticated_user_can_list_customers(): void
     {
@@ -135,7 +127,7 @@ class CustomerIndexTest extends TestCase
 
     public function test_guest_cannot_list_customers(): void
     {
-        auth('sanctum')->forgetUser();
+        $this->unauthenticate();
 
         $this->getJson('/api/v1/customers')
             ->assertUnauthorized();

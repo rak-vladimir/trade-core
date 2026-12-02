@@ -3,11 +3,10 @@
 namespace Tests\Feature\Api\V1\Sales;
 
 use App\Models\Customer;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class CustomerShowTest extends TestCase
+class CustomerShowTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -22,8 +21,7 @@ class CustomerShowTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/customers/{$customer->id}")
+        $this->getJson("/api/v1/customers/{$customer->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $customer->id)
             ->assertJsonPath('data.name', 'Acme Corporation')
@@ -51,8 +49,7 @@ class CustomerShowTest extends TestCase
     {
         $customer = Customer::factory()->inactive()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/customers/{$customer->id}")
+        $this->getJson("/api/v1/customers/{$customer->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $customer->id)
             ->assertJsonPath('data.is_active', false);
@@ -60,6 +57,8 @@ class CustomerShowTest extends TestCase
 
     public function test_guest_cannot_view_customer(): void
     {
+        $this->unauthenticate();
+
         $customer = Customer::factory()->create();
 
         $this->getJson("/api/v1/customers/{$customer->id}")
@@ -68,8 +67,7 @@ class CustomerShowTest extends TestCase
 
     public function test_nonexistent_customer_returns_not_found(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/customers/999999')
+        $this->getJson('/api/v1/customers/999999')
             ->assertNotFound();
     }
 }

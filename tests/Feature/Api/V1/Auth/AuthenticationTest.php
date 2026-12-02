@@ -115,9 +115,7 @@ class AuthenticationTest extends TestCase
 
     public function test_authenticated_user_can_access_protected_routes(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum');
+        $user = $this->authenticate();
 
         $this->getJson('/api/v1/user')
             ->assertOk()

@@ -4,14 +4,13 @@ namespace Tests\Feature\Api\V1\Sales;
 
 use App\Models\Customer;
 use App\Models\Order;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class OrderIndexTest extends TestCase
+class OrderIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -27,12 +26,9 @@ class OrderIndexTest extends TestCase
 
     public function test_authenticated_user_can_list_orders(): void
     {
-        $user = User::factory()->create();
-
         $order = Order::factory()->create();
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders');
+        $response = $this->getJson('/api/v1/orders');
 
         $response->assertOk()
             ->assertJsonPath('data.0.id', $order->id)
@@ -44,8 +40,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_searched_by_number(): void
     {
-        $user = User::factory()->create();
-
         $matchingOrder = Order::factory()->create([
             'number' => 'ORD-20261127-ABC123',
         ]);
@@ -54,8 +48,7 @@ class OrderIndexTest extends TestCase
             'number' => 'ORD-20261127-XYZ789',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?search=ABC123');
+        $response = $this->getJson('/api/v1/orders?search=ABC123');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -64,8 +57,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_filtered_by_customer(): void
     {
-        $user = User::factory()->create();
-
         $customer = Customer::factory()->create();
 
         $matchingOrder = Order::factory()->create([
@@ -74,8 +65,7 @@ class OrderIndexTest extends TestCase
 
         Order::factory()->create();
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson("/api/v1/orders?customer_id={$customer->id}");
+        $response = $this->getJson("/api/v1/orders?customer_id={$customer->id}");
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -84,8 +74,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_filtered_by_warehouse(): void
     {
-        $user = User::factory()->create();
-
         $warehouse = Warehouse::factory()->create();
 
         $matchingOrder = Order::factory()->create([
@@ -94,8 +82,7 @@ class OrderIndexTest extends TestCase
 
         Order::factory()->create();
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson("/api/v1/orders?warehouse_id={$warehouse->id}");
+        $response = $this->getJson("/api/v1/orders?warehouse_id={$warehouse->id}");
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -104,8 +91,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_filtered_by_status(): void
     {
-        $user = User::factory()->create();
-
         $matchingOrder = Order::factory()->create([
             'status' => 'confirmed',
         ]);
@@ -114,8 +99,7 @@ class OrderIndexTest extends TestCase
             'status' => 'cancelled',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?status=confirmed');
+        $response = $this->getJson('/api/v1/orders?status=confirmed');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -124,8 +108,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_filtered_by_date_range(): void
     {
-        $user = User::factory()->create();
-
         $matchingOrder = Order::factory()->create([
             'created_at' => '2026-11-15 12:00:00',
         ]);
@@ -138,8 +120,7 @@ class OrderIndexTest extends TestCase
             'created_at' => '2026-12-15 12:00:00',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?date_from=2026-11-01&date_to=2026-11-30');
+        $response = $this->getJson('/api/v1/orders?date_from=2026-11-01&date_to=2026-11-30');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -148,8 +129,6 @@ class OrderIndexTest extends TestCase
 
     public function test_orders_can_be_sorted_and_paginated(): void
     {
-        $user = User::factory()->create();
-
         Order::factory()->create([
             'number'       => 'ORD-001',
             'total_amount' => '100.0000',
@@ -165,8 +144,7 @@ class OrderIndexTest extends TestCase
             'total_amount' => '50.0000',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?sort=total_amount&direction=desc&per_page=1');
+        $response = $this->getJson('/api/v1/orders?sort=total_amount&direction=desc&per_page=1');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -177,10 +155,7 @@ class OrderIndexTest extends TestCase
 
     public function test_invalid_filters_are_rejected(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?status=unknown&sort=invalid');
+        $response = $this->getJson('/api/v1/orders?status=unknown&sort=invalid');
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -191,6 +166,8 @@ class OrderIndexTest extends TestCase
 
     public function test_guest_cannot_list_orders(): void
     {
+        $this->unauthenticate();
+
         $response = $this->getJson('/api/v1/orders');
 
         $response->assertUnauthorized();
@@ -198,8 +175,6 @@ class OrderIndexTest extends TestCase
 
     public function test_pagination_is_stable_when_sort_values_are_equal(): void
     {
-        $user = User::factory()->create();
-
         $firstOrder = Order::factory()->create([
             'total_amount' => '100.0000',
         ]);
@@ -212,8 +187,7 @@ class OrderIndexTest extends TestCase
             'total_amount' => '100.0000',
         ]);
 
-        $firstPage = $this->actingAs($user, 'sanctum')
-            ->getJson('/api/v1/orders?sort=total_amount&direction=desc&per_page=1');
+        $firstPage = $this->getJson('/api/v1/orders?sort=total_amount&direction=desc&per_page=1');
 
         $firstPage->assertOk()
             ->assertJsonPath('data.0.id', $thirdOrder->id)
@@ -244,8 +218,7 @@ class OrderIndexTest extends TestCase
             'number' => 'ORD-20261127-XYZ789',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?search=abc123')
+        $this->getJson('/api/v1/orders?search=abc123')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $matchingOrder->id);
@@ -261,8 +234,7 @@ class OrderIndexTest extends TestCase
             'created_at' => '2026-10-15 12:00:00',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?date_from=2026-11-01')
+        $this->getJson('/api/v1/orders?date_from=2026-11-01')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $matchingOrder->id);
@@ -278,8 +250,7 @@ class OrderIndexTest extends TestCase
             'created_at' => '2026-12-15 12:00:00',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?date_to=2026-11-30')
+        $this->getJson('/api/v1/orders?date_to=2026-11-30')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $matchingOrder->id);
@@ -291,8 +262,7 @@ class OrderIndexTest extends TestCase
         Order::factory()->create(['number' => 'ORD-001']);
         Order::factory()->create(['number' => 'ORD-002']);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?sort=number&direction=asc')
+        $this->getJson('/api/v1/orders?sort=number&direction=asc')
             ->assertOk()
             ->assertJsonPath('data.0.number', 'ORD-001')
             ->assertJsonPath('data.1.number', 'ORD-002')
@@ -305,8 +275,7 @@ class OrderIndexTest extends TestCase
         Order::factory()->create(['status' => 'cancelled']);
         Order::factory()->create(['status' => 'confirmed']);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?sort=status&direction=asc')
+        $this->getJson('/api/v1/orders?sort=status&direction=asc')
             ->assertOk()
             ->assertJsonPath('data.0.status', 'cancelled')
             ->assertJsonPath('data.1.status', 'confirmed')
@@ -317,8 +286,7 @@ class OrderIndexTest extends TestCase
     {
         Order::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders?search=NONEXISTENT')
+        $this->getJson('/api/v1/orders?search=NONEXISTENT')
             ->assertOk()
             ->assertJsonCount(0, 'data')
             ->assertJsonPath('meta.total', 0);
@@ -340,8 +308,7 @@ class OrderIndexTest extends TestCase
         ];
 
         foreach ($invalidQueries as $query) {
-            $this->actingAs(User::factory()->create(), 'sanctum')
-                ->getJson('/api/v1/orders' . $query)
+            $this->getJson('/api/v1/orders' . $query)
                 ->assertUnprocessable();
         }
     }

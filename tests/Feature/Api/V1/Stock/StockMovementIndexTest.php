@@ -4,14 +4,13 @@ namespace Tests\Feature\Api\V1\Stock;
 
 use App\Models\Product;
 use App\Models\StockMovement;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class StockMovementIndexTest extends TestCase
+class StockMovementIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -27,6 +26,8 @@ class StockMovementIndexTest extends TestCase
 
     public function test_guest_cannot_list_stock_movements(): void
     {
+        $this->unauthenticate();
+
         $this->getJson('/api/v1/stock-movements')
             ->assertUnauthorized();
     }
@@ -37,8 +38,7 @@ class StockMovementIndexTest extends TestCase
             'type' => 'receipt',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements')
+        $this->getJson('/api/v1/stock-movements')
             ->assertOk()
             ->assertJsonPath('data.0.id', $movement->id)
             ->assertJsonPath('data.0.type', 'receipt')
@@ -50,11 +50,9 @@ class StockMovementIndexTest extends TestCase
         $receipt = StockMovement::factory()->receipt()->create();
 
         StockMovement::factory()->writeOff()->create();
-
         StockMovement::factory()->transfer()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?type=receipt')
+        $this->getJson('/api/v1/stock-movements?type=receipt')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $receipt->id);
@@ -70,8 +68,7 @@ class StockMovementIndexTest extends TestCase
 
         StockMovement::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/stock-movements?product_id={$product->id}")
+        $this->getJson("/api/v1/stock-movements?product_id={$product->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $movement->id);
@@ -90,13 +87,11 @@ class StockMovementIndexTest extends TestCase
             'type' => 'receipt',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/stock-movements?warehouse_id={$warehouse->id}")
+        $this->getJson("/api/v1/stock-movements?warehouse_id={$warehouse->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $movement->id);
     }
-
 
     public function test_movements_can_be_filtered_by_date_from(): void
     {
@@ -108,8 +103,7 @@ class StockMovementIndexTest extends TestCase
             'created_at' => now()->subDay(),
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?date_from=' . now()->subDays(2)->toDateString())
+        $this->getJson('/api/v1/stock-movements?date_from=' . now()->subDays(2)->toDateString())
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $newerMovement->id);
@@ -125,8 +119,7 @@ class StockMovementIndexTest extends TestCase
             'created_at' => now()->subDay(),
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?date_to=' . now()->subDays(2)->toDateString())
+        $this->getJson('/api/v1/stock-movements?date_to=' . now()->subDays(2)->toDateString())
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $olderMovement->id);
@@ -146,13 +139,12 @@ class StockMovementIndexTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson(
-                '/api/v1/stock-movements?' . http_build_query([
-                    'date_from' => now()->subDays(3)->toDateString(),
-                    'date_to'   => now()->subDay()->toDateString(),
-                ]),
-            )
+        $this->getJson(
+            '/api/v1/stock-movements?' . http_build_query([
+                'date_from' => now()->subDays(3)->toDateString(),
+                'date_to'   => now()->subDay()->toDateString(),
+            ]),
+        )
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $movement->id);
@@ -170,8 +162,7 @@ class StockMovementIndexTest extends TestCase
 
         StockMovement::factory()->receipt()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/stock-movements?warehouse_id={$fromWarehouse->id}")
+        $this->getJson("/api/v1/stock-movements?warehouse_id={$fromWarehouse->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $movement->id);
@@ -184,19 +175,17 @@ class StockMovementIndexTest extends TestCase
 
     public function test_invalid_date_range_returns_validation_error(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?' . http_build_query([
-                    'date_from' => now()->toDateString(),
-                    'date_to'   => now()->subDay()->toDateString(),
-                ]))
+        $this->getJson('/api/v1/stock-movements?' . http_build_query([
+                'date_from' => now()->toDateString(),
+                'date_to'   => now()->subDay()->toDateString(),
+            ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('date_to');
     }
 
     public function test_invalid_filters_return_validation_error(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?type=invalid')
+        $this->getJson('/api/v1/stock-movements?type=invalid')
             ->assertUnprocessable();
     }
 
@@ -204,8 +193,7 @@ class StockMovementIndexTest extends TestCase
     {
         StockMovement::factory()->count(3)->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stock-movements?per_page=2')
+        $this->getJson('/api/v1/stock-movements?per_page=2')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('meta.per_page', 2)

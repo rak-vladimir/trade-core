@@ -3,20 +3,12 @@
 namespace Tests\Feature\Api\V1\Sales;
 
 use App\Models\Customer;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class CustomerCrudTest extends TestCase
+class CustomerCrudTest extends ApiTestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->actingAs(User::factory()->create(), 'sanctum');
-    }
 
     public function test_authenticated_user_can_create_customer(): void
     {
@@ -132,7 +124,7 @@ class CustomerCrudTest extends TestCase
 
     public function test_guest_cannot_create_or_update_customers(): void
     {
-        auth('sanctum')->forgetUser();
+        $this->unauthenticate();
 
         $customer = Customer::factory()->create();
 

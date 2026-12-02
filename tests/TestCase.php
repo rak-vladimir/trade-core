@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -21,5 +22,19 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $app;
+    }
+
+    protected function authenticate(?User $user = null): User
+    {
+        $user ??= User::factory()->create();
+
+        $this->actingAs($user, 'sanctum');
+
+        return $user;
+    }
+
+    protected function unauthenticate(): void
+    {
+        auth('sanctum')->forgetUser();
     }
 }

@@ -7,13 +7,12 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class OrderStatusTest extends TestCase
+class OrderStatusTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -31,10 +30,7 @@ class OrderStatusTest extends TestCase
     {
         [$order, $stock] = $this->createOrderWithItem();
 
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/ship")
+        $this->postJson("/api/v1/orders/{$order->id}/ship")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Shipped->value);
 
@@ -55,10 +51,9 @@ class OrderStatusTest extends TestCase
     {
         [$order, $stock, $product] = $this->createOrderWithItem();
 
-        $user = User::factory()->create();
+        $user = $this->authenticate();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/cancel")
+        $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
@@ -89,10 +84,7 @@ class OrderStatusTest extends TestCase
     {
         [$order, $stock] = $this->createOrderWithItem(OrderStatus::Draft);
 
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/cancel")
+        $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
@@ -108,10 +100,7 @@ class OrderStatusTest extends TestCase
     {
         [$order, $stock] = $this->createOrderWithItem();
 
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/ship")
+        $this->postJson("/api/v1/orders/{$order->id}/ship")
             ->assertOk();
 
         $this->postJson("/api/v1/orders/{$order->id}/ship")
@@ -132,10 +121,7 @@ class OrderStatusTest extends TestCase
     {
         [$order] = $this->createOrderWithItem(OrderStatus::Draft);
 
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/ship")
+        $this->postJson("/api/v1/orders/{$order->id}/ship")
             ->assertUnprocessable();
 
         $this->assertDatabaseHas('orders', [
@@ -146,10 +132,6 @@ class OrderStatusTest extends TestCase
 
     public function test_shipped_and_cancelled_orders_cannot_change_status(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user, 'sanctum');
-
         $shippedOrder = Order::factory()->shipped()->create();
 
         $this->postJson("/api/v1/orders/{$shippedOrder->id}/ship")
@@ -169,6 +151,8 @@ class OrderStatusTest extends TestCase
 
     public function test_guests_cannot_change_order_status(): void
     {
+        $this->unauthenticate();
+
         $order = Order::factory()->confirmed()->create();
 
         $this->postJson("/api/v1/orders/{$order->id}/ship")
@@ -223,10 +207,9 @@ class OrderStatusTest extends TestCase
             'total_price' => '150.0000',
         ]);
 
-        $user = User::factory()->create();
+        $user = $this->authenticate();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/orders/{$order->id}/cancel")
+        $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 

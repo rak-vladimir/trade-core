@@ -4,16 +4,15 @@ namespace Tests\Feature\Api\V1\Stock;
 
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Inventory\StockMovementService;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class StockMovementStoreTest extends TestCase
+class StockMovementStoreTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -29,7 +28,7 @@ class StockMovementStoreTest extends TestCase
 
     public function test_receipt_increases_stock_and_creates_movement(): void
     {
-        $user = User::factory()->create();
+        $user = $this->authenticate();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -39,12 +38,11 @@ class StockMovementStoreTest extends TestCase
             'quantity'     => '10.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/receipts', [
-                'product_id'      => $product->id,
-                'to_warehouse_id' => $warehouse->id,
-                'quantity'        => '5.2500',
-            ])
+        $this->postJson('/api/v1/stock-movements/receipts', [
+            'product_id'      => $product->id,
+            'to_warehouse_id' => $warehouse->id,
+            'quantity'        => '5.2500',
+        ])
             ->assertCreated()
             ->assertJsonPath('data.type', 'receipt')
             ->assertJsonPath('data.quantity', '5.2500');
@@ -67,16 +65,14 @@ class StockMovementStoreTest extends TestCase
 
     public function test_receipt_creates_stock_if_it_does_not_exist(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/receipts', [
-                'product_id'      => $product->id,
-                'to_warehouse_id' => $warehouse->id,
-                'quantity'        => '7.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/receipts', [
+            'product_id'      => $product->id,
+            'to_warehouse_id' => $warehouse->id,
+            'quantity'        => '7.0000',
+        ])
             ->assertCreated();
 
         $this->assertDatabaseHas('stocks', [
@@ -88,7 +84,7 @@ class StockMovementStoreTest extends TestCase
 
     public function test_write_off_decreases_stock_and_creates_movement(): void
     {
-        $user = User::factory()->create();
+        $user = $this->authenticate();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -98,12 +94,11 @@ class StockMovementStoreTest extends TestCase
             'quantity'     => '10.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/write-offs', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $warehouse->id,
-                'quantity'          => '3.5000',
-            ])
+        $this->postJson('/api/v1/stock-movements/write-offs', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $warehouse->id,
+            'quantity'          => '3.5000',
+        ])
             ->assertCreated()
             ->assertJsonPath('data.type', 'write_off');
 
@@ -125,7 +120,6 @@ class StockMovementStoreTest extends TestCase
 
     public function test_write_off_is_rejected_when_stock_is_insufficient(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -135,12 +129,11 @@ class StockMovementStoreTest extends TestCase
             'quantity'     => '2.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/write-offs', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $warehouse->id,
-                'quantity'          => '5.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/write-offs', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $warehouse->id,
+            'quantity'          => '5.0000',
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('quantity');
 
@@ -155,16 +148,14 @@ class StockMovementStoreTest extends TestCase
 
     public function test_write_off_is_rejected_when_stock_does_not_exist(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/write-offs', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $warehouse->id,
-                'quantity'          => '1.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/write-offs', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $warehouse->id,
+            'quantity'          => '1.0000',
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('quantity');
 
@@ -174,7 +165,7 @@ class StockMovementStoreTest extends TestCase
 
     public function test_transfer_moves_stock_between_warehouses(): void
     {
-        $user = User::factory()->create();
+        $user = $this->authenticate();
         $product = Product::factory()->create();
 
         $source = Warehouse::factory()->create();
@@ -186,13 +177,12 @@ class StockMovementStoreTest extends TestCase
             'quantity'     => '10.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/transfers', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $source->id,
-                'to_warehouse_id'   => $destination->id,
-                'quantity'          => '4.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/transfers', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $source->id,
+            'to_warehouse_id'   => $destination->id,
+            'quantity'          => '4.0000',
+        ])
             ->assertCreated()
             ->assertJsonPath('data.type', 'transfer');
 
@@ -220,7 +210,6 @@ class StockMovementStoreTest extends TestCase
 
     public function test_transfer_is_rejected_when_stock_is_insufficient(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
 
         $source = Warehouse::factory()->create();
@@ -232,13 +221,12 @@ class StockMovementStoreTest extends TestCase
             'quantity'     => '2.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/transfers', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $source->id,
-                'to_warehouse_id'   => $destination->id,
-                'quantity'          => '5.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/transfers', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $source->id,
+            'to_warehouse_id'   => $destination->id,
+            'quantity'          => '5.0000',
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('quantity');
 
@@ -258,17 +246,15 @@ class StockMovementStoreTest extends TestCase
 
     public function test_transfer_between_same_warehouses_is_rejected(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/transfers', [
-                'product_id'        => $product->id,
-                'from_warehouse_id' => $warehouse->id,
-                'to_warehouse_id'   => $warehouse->id,
-                'quantity'          => '1.0000',
-            ])
+        $this->postJson('/api/v1/stock-movements/transfers', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $warehouse->id,
+            'to_warehouse_id'   => $warehouse->id,
+            'quantity'          => '1.0000',
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('to_warehouse_id');
 
@@ -277,6 +263,8 @@ class StockMovementStoreTest extends TestCase
 
     public function test_guests_cannot_create_stock_movements(): void
     {
+        $this->unauthenticate();
+
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -299,7 +287,7 @@ class StockMovementStoreTest extends TestCase
         ]);
 
         $warehouse = Warehouse::factory()->create();
-        $user = User::factory()->create();
+        $user = $this->authenticate();
 
         try {
             app(StockMovementService::class)->receipt(
@@ -326,7 +314,7 @@ class StockMovementStoreTest extends TestCase
             'is_active' => false,
         ]);
 
-        $user = User::factory()->create();
+        $user = $this->authenticate();
 
         try {
             app(StockMovementService::class)->receipt(
@@ -354,7 +342,7 @@ class StockMovementStoreTest extends TestCase
             'is_active' => false,
         ]);
 
-        $user = User::factory()->create();
+        $user = $this->authenticate();
 
         Stock::factory()->create([
             'product_id'   => $product->id,
@@ -393,8 +381,10 @@ class StockMovementStoreTest extends TestCase
     public function test_transfer_between_same_warehouses_is_rejected_by_service(): void
     {
         $product = Product::factory()->create();
+
         $warehouse = Warehouse::factory()->create();
-        $user = User::factory()->create();
+
+        $user = $this->authenticate();
 
         Stock::factory()->create([
             'product_id'   => $product->id,
@@ -425,10 +415,8 @@ class StockMovementStoreTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-
     public function test_invalid_quantities_are_rejected(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -440,8 +428,6 @@ class StockMovementStoreTest extends TestCase
             '12345678901234567',
             'invalid',
         ];
-
-        $this->actingAs($user, 'sanctum');
 
         foreach ($invalidQuantities as $quantity) {
             $this->postJson('/api/v1/stock-movements/receipts', [
@@ -459,18 +445,16 @@ class StockMovementStoreTest extends TestCase
 
     public function test_reference_and_comment_length_limits_are_enforced(): void
     {
-        $user = User::factory()->create();
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/stock-movements/receipts', [
-                'product_id'      => $product->id,
-                'to_warehouse_id' => $warehouse->id,
-                'quantity'        => '1.0000',
-                'reference'       => str_repeat('R', 256),
-                'comment'         => str_repeat('C', 2001),
-            ])
+        $this->postJson('/api/v1/stock-movements/receipts', [
+            'product_id'      => $product->id,
+            'to_warehouse_id' => $warehouse->id,
+            'quantity'        => '1.0000',
+            'reference'       => str_repeat('R', 256),
+            'comment'         => str_repeat('C', 2001),
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'reference',
@@ -483,8 +467,6 @@ class StockMovementStoreTest extends TestCase
 
     public function test_receipt_rejects_inactive_products_and_warehouses(): void
     {
-        $user = User::factory()->create();
-
         $inactiveProduct = Product::factory()->create([
             'is_active' => false,
         ]);
@@ -494,8 +476,6 @@ class StockMovementStoreTest extends TestCase
         $inactiveWarehouse = Warehouse::factory()->create([
             'is_active' => false,
         ]);
-
-        $this->actingAs($user, 'sanctum');
 
         $this->postJson('/api/v1/stock-movements/receipts', [
             'product_id'      => $inactiveProduct->id,

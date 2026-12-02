@@ -5,13 +5,12 @@ namespace Tests\Feature\Api\V1\Sales;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
-use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class OrderShowTest extends TestCase
+class OrderShowTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -32,8 +31,7 @@ class OrderShowTest extends TestCase
             'comment'      => 'Priority delivery',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/orders/{$order->id}")
+        $this->getJson("/api/v1/orders/{$order->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $order->id)
             ->assertJsonPath('data.number', $order->number)
@@ -84,8 +82,7 @@ class OrderShowTest extends TestCase
             'total_price' => '45.0000',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/orders/{$order->id}")
+        $this->getJson("/api/v1/orders/{$order->id}")
             ->assertOk()
             ->assertJsonPath('data.items.0.id', $item->id)
             ->assertJsonPath('data.items.0.product.id', $product->id)
@@ -115,8 +112,7 @@ class OrderShowTest extends TestCase
             'product_id' => $secondProduct->id,
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/orders/{$order->id}")
+        $this->getJson("/api/v1/orders/{$order->id}")
             ->assertOk()
             ->assertJsonCount(2, 'data.items')
             ->assertJsonFragment([
@@ -131,13 +127,14 @@ class OrderShowTest extends TestCase
 
     public function test_order_not_found_returns_404(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/orders/999999')
+        $this->getJson('/api/v1/orders/999999')
             ->assertNotFound();
     }
 
     public function test_guest_cannot_view_order(): void
     {
+        $this->unauthenticate();
+
         $order = Order::factory()->create();
 
         $this->getJson("/api/v1/orders/{$order->id}")

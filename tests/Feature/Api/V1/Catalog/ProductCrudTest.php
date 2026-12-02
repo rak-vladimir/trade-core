@@ -6,15 +6,14 @@ use App\Models\Category;
 use App\Models\Currency;
 use App\Models\Product;
 use App\Models\Unit;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class ProductCrudTest extends TestCase
+class ProductCrudTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -26,11 +25,6 @@ class ProductCrudTest extends TestCase
             UnitSeeder::class,
             CurrencySeeder::class,
         ]);
-    }
-
-    private function authenticate(): void
-    {
-        $this->actingAs(User::factory()->create(), 'sanctum');
     }
 
     private function productData(array $overrides = []): array
@@ -49,8 +43,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_can_be_created(): void
     {
-        $this->authenticate();
-
         $data = $this->productData();
 
         $this->postJson('/api/v1/products', $data)
@@ -70,8 +62,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_creation_requires_required_fields(): void
     {
-        $this->authenticate();
-
         $this->postJson('/api/v1/products', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -86,8 +76,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_sku_must_be_unique(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
 
         $this->postJson('/api/v1/products', $this->productData([
@@ -99,8 +87,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_cannot_use_inactive_category(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create([
             'is_active' => false,
         ]);
@@ -114,8 +100,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_price_must_fit_decimal_precision(): void
     {
-        $this->authenticate();
-
         $this->postJson('/api/v1/products', $this->productData([
             'price' => '10000000000000000.0000',
         ]))
@@ -125,8 +109,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_can_be_shown(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
 
         $this->getJson("/api/v1/products/{$product->id}")
@@ -144,8 +126,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_can_be_updated(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
 
         $this->patchJson("/api/v1/products/{$product->id}", [
@@ -167,8 +147,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_can_keep_its_own_sku_when_updated(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
 
         $this->patchJson("/api/v1/products/{$product->id}", [
@@ -178,8 +156,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_can_be_soft_deleted(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
 
         $this->deleteJson("/api/v1/products/{$product->id}")
@@ -192,8 +168,6 @@ class ProductCrudTest extends TestCase
 
     public function test_product_cannot_be_deleted_when_it_has_stock_records(): void
     {
-        $this->authenticate();
-
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -216,12 +190,16 @@ class ProductCrudTest extends TestCase
 
     public function test_guest_cannot_create_product(): void
     {
+        $this->unauthenticate();
+
         $this->postJson('/api/v1/products', [])
             ->assertUnauthorized();
     }
 
     public function test_guest_cannot_delete_product(): void
     {
+        $this->unauthenticate();
+
         $product = Product::factory()->create();
 
         $this->deleteJson("/api/v1/products/{$product->id}")

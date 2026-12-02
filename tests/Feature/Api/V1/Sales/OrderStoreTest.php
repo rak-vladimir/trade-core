@@ -7,14 +7,13 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class OrderStoreTest extends TestCase
+class OrderStoreTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -30,8 +29,9 @@ class OrderStoreTest extends TestCase
 
     public function test_guest_cannot_create_order(): void
     {
-        $response = $this->postJson('/api/v1/orders', []);
+        $this->unauthenticate();
 
+        $response = $this->postJson('/api/v1/orders', []);
         $response->assertUnauthorized();
 
         $this->assertDatabaseCount('orders', 0);
@@ -41,7 +41,7 @@ class OrderStoreTest extends TestCase
 
     public function test_order_can_be_created_and_stock_is_deducted(): void
     {
-        $user = User::factory()->create();
+        $user = $this->authenticate();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create([
@@ -54,17 +54,16 @@ class OrderStoreTest extends TestCase
             'quantity'     => '10.0000',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '2.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '2.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.status', 'confirmed')
@@ -110,7 +109,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_when_stock_is_insufficient(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -121,17 +119,16 @@ class OrderStoreTest extends TestCase
             'quantity'     => '1.0000',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '2.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '2.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertUnprocessable();
 
@@ -148,7 +145,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_contain_products_with_different_currencies(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -175,21 +171,20 @@ class OrderStoreTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $firstProduct->id,
-                        'quantity'   => '1.0000',
-                    ],
-                    [
-                        'product_id' => $secondProduct->id,
-                        'quantity'   => '1.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $firstProduct->id,
+                    'quantity'   => '1.0000',
                 ],
-            ]);
+                [
+                    'product_id' => $secondProduct->id,
+                    'quantity'   => '1.0000',
+                ],
+            ],
+        ]);
 
         $response->assertUnprocessable();
 
@@ -212,22 +207,20 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_for_inactive_customer(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->inactive()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '1.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '1.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertUnprocessable();
 
@@ -236,24 +229,22 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_for_inactive_warehouse(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create([
             'is_active' => false,
         ]);
         $product = Product::factory()->create();
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '1.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '1.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertUnprocessable();
 
@@ -262,24 +253,22 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_with_inactive_product(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create([
             'is_active' => false,
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '1.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '1.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertUnprocessable();
 
@@ -288,7 +277,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_when_item_total_exceeds_decimal_limit(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -302,17 +290,16 @@ class OrderStoreTest extends TestCase
             'quantity'     => '2.0000',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '2.0000',
-                    ],
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '2.0000',
                 ],
-            ]);
+            ],
+        ]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('items');
@@ -330,7 +317,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_when_order_total_exceeds_decimal_limit(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -349,15 +335,14 @@ class OrderStoreTest extends TestCase
             ]);
         }
 
-        $response = $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => $products->map(fn(Product $product) => [
-                    'product_id' => $product->id,
-                    'quantity'   => '1.0000',
-                ])->all(),
-            ]);
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => $products->map(fn(Product $product) => [
+                'product_id' => $product->id,
+                'quantity'   => '1.0000',
+            ])->all(),
+        ]);
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('items');
@@ -377,22 +362,20 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_be_created_without_stock_record(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '1.0000',
-                    ],
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '1.0000',
                 ],
-            ])
+            ],
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('items');
 
@@ -407,7 +390,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_creation_is_atomic_when_one_of_multiple_products_has_insufficient_stock(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
 
@@ -433,21 +415,20 @@ class OrderStoreTest extends TestCase
             'quantity'     => '1.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $firstProduct->id,
-                        'quantity'   => '2.0000',
-                    ],
-                    [
-                        'product_id' => $secondProduct->id,
-                        'quantity'   => '2.0000',
-                    ],
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $firstProduct->id,
+                    'quantity'   => '2.0000',
                 ],
-            ])
+                [
+                    'product_id' => $secondProduct->id,
+                    'quantity'   => '2.0000',
+                ],
+            ],
+        ])
             ->assertUnprocessable();
 
         $this->assertDatabaseCount('orders', 0);
@@ -469,7 +450,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_cannot_contain_duplicate_products(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -480,21 +460,20 @@ class OrderStoreTest extends TestCase
             'quantity'     => '10.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '2.0000',
-                    ],
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '3.0000',
-                    ],
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '2.0000',
                 ],
-            ])
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '3.0000',
+                ],
+            ],
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('items.1.product_id');
 
@@ -511,7 +490,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_rejects_invalid_quantities(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -529,17 +507,16 @@ class OrderStoreTest extends TestCase
                      '10000000000000000',
                      'invalid',
                  ] as $quantity) {
-            $this->actingAs($user, 'sanctum')
-                ->postJson('/api/v1/orders', [
-                    'customer_id'  => $customer->id,
-                    'warehouse_id' => $warehouse->id,
-                    'items'        => [
-                        [
-                            'product_id' => $product->id,
-                            'quantity'   => $quantity,
-                        ],
+            $this->postJson('/api/v1/orders', [
+                'customer_id'  => $customer->id,
+                'warehouse_id' => $warehouse->id,
+                'items'        => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity'   => $quantity,
                     ],
-                ])
+                ],
+            ])
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('items.0.quantity');
         }
@@ -557,7 +534,6 @@ class OrderStoreTest extends TestCase
 
     public function test_order_can_be_created_with_minimum_quantity_precision(): void
     {
-        $user = User::factory()->create();
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create([
@@ -570,17 +546,16 @@ class OrderStoreTest extends TestCase
             'quantity'     => '1.0000',
         ]);
 
-        $this->actingAs($user, 'sanctum')
-            ->postJson('/api/v1/orders', [
-                'customer_id'  => $customer->id,
-                'warehouse_id' => $warehouse->id,
-                'items'        => [
-                    [
-                        'product_id' => $product->id,
-                        'quantity'   => '0.0001',
-                    ],
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '0.0001',
                 ],
-            ])
+            ],
+        ])
             ->assertCreated()
             ->assertJsonPath('data.items.0.quantity', '0.0001')
             ->assertJsonPath('data.items.0.total_price', '0.0100');

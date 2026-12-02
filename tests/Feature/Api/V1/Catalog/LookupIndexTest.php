@@ -4,24 +4,23 @@ namespace Tests\Feature\Api\V1\Catalog;
 
 use App\Models\Currency;
 use App\Models\Unit;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class LookupIndexTest extends TestCase
+class LookupIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
     public function test_guest_cannot_get_units(): void
     {
+        $this->unauthenticate();
+
         $this->getJson('/api/v1/units')
             ->assertUnauthorized();
     }
 
     public function test_authenticated_user_can_get_active_units(): void
     {
-        $user = User::factory()->create();
-
         Unit::create([
             'code'           => 'piece',
             'decimal_places' => 0,
@@ -40,8 +39,7 @@ class LookupIndexTest extends TestCase
             'is_active'      => false,
         ]);
 
-        $this->actingAs($user)
-            ->getJson('/api/v1/units')
+        $this->getJson('/api/v1/units')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.code', 'kilogram')
@@ -51,14 +49,14 @@ class LookupIndexTest extends TestCase
 
     public function test_guest_cannot_get_currencies(): void
     {
+        $this->unauthenticate();
+
         $this->getJson('/api/v1/currencies')
             ->assertUnauthorized();
     }
 
     public function test_authenticated_user_can_get_active_currencies(): void
     {
-        $user = User::factory()->create();
-
         Currency::create([
             'code'           => 'USD',
             'name'           => 'US Dollar',
@@ -83,8 +81,7 @@ class LookupIndexTest extends TestCase
             'is_active'      => false,
         ]);
 
-        $this->actingAs($user)
-            ->getJson('/api/v1/currencies')
+        $this->getJson('/api/v1/currencies')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.code', 'KZT')

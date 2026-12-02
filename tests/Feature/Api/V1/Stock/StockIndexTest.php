@@ -4,14 +4,13 @@ namespace Tests\Feature\Api\V1\Stock;
 
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class StockIndexTest extends TestCase
+class StockIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -27,6 +26,8 @@ class StockIndexTest extends TestCase
 
     public function test_guest_cannot_list_stocks(): void
     {
+        $this->unauthenticate();
+
         $this->getJson('/api/v1/stocks')
             ->assertUnauthorized();
     }
@@ -35,8 +36,7 @@ class StockIndexTest extends TestCase
     {
         $stock = Stock::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks')
+        $this->getJson('/api/v1/stocks')
             ->assertOk()
             ->assertJsonPath('data.0.id', $stock->id)
             ->assertJsonPath('data.0.warehouse.id', $stock->warehouse_id)
@@ -54,8 +54,7 @@ class StockIndexTest extends TestCase
 
         Stock::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/stocks?warehouse_id={$warehouse->id}")
+        $this->getJson("/api/v1/stocks?warehouse_id={$warehouse->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $stock->id);
@@ -71,8 +70,7 @@ class StockIndexTest extends TestCase
 
         Stock::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/stocks?product_id={$product->id}")
+        $this->getJson("/api/v1/stocks?product_id={$product->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $stock->id);
@@ -90,8 +88,7 @@ class StockIndexTest extends TestCase
 
         Stock::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks?search=Wireless')
+        $this->getJson('/api/v1/stocks?search=Wireless')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $stock->id);
@@ -109,8 +106,7 @@ class StockIndexTest extends TestCase
 
         Stock::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks?search=KEYBOARD-001')
+        $this->getJson('/api/v1/stocks?search=KEYBOARD-001')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $stock->id);
@@ -130,8 +126,7 @@ class StockIndexTest extends TestCase
             'quantity'     => 100,
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks?sort=quantity&direction=asc')
+        $this->getJson('/api/v1/stocks?sort=quantity&direction=asc')
             ->assertOk()
             ->assertJsonPath('data.0.id', $lowStock->id)
             ->assertJsonPath('data.1.id', $highStock->id);
@@ -139,8 +134,7 @@ class StockIndexTest extends TestCase
 
     public function test_invalid_filters_return_validation_error(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks?warehouse_id=999999')
+        $this->getJson('/api/v1/stocks?warehouse_id=999999')
             ->assertUnprocessable();
     }
 
@@ -148,8 +142,7 @@ class StockIndexTest extends TestCase
     {
         Stock::factory()->count(3)->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/stocks?per_page=2')
+        $this->getJson('/api/v1/stocks?per_page=2')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('meta.per_page', 2)

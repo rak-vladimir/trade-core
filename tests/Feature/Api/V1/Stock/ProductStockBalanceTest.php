@@ -4,14 +4,13 @@ namespace Tests\Feature\Api\V1\Stock;
 
 use App\Models\Product;
 use App\Models\Stock;
-use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class ProductStockBalanceTest extends TestCase
+class ProductStockBalanceTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -44,8 +43,7 @@ class ProductStockBalanceTest extends TestCase
             'quantity'     => '50.0000',
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/products/{$product->id}/stock-balance")
+        $this->getJson("/api/v1/products/{$product->id}/stock-balance")
             ->assertOk()
             ->assertJsonPath('data.product_id', $product->id)
             ->assertJsonPath('data.total_quantity', '150.0000')
@@ -68,8 +66,7 @@ class ProductStockBalanceTest extends TestCase
     {
         $product = Product::factory()->create();
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/products/{$product->id}/stock-balance")
+        $this->getJson("/api/v1/products/{$product->id}/stock-balance")
             ->assertOk()
             ->assertJsonPath('data.product_id', $product->id)
             ->assertJsonPath('data.total_quantity', '0.0000')
@@ -78,6 +75,8 @@ class ProductStockBalanceTest extends TestCase
 
     public function test_guest_cannot_view_product_stock_balance(): void
     {
+        $this->unauthenticate();
+
         $product = Product::factory()->create();
 
         $this->getJson("/api/v1/products/{$product->id}/stock-balance")
@@ -86,8 +85,7 @@ class ProductStockBalanceTest extends TestCase
 
     public function test_nonexistent_product_returns_not_found(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/products/999999/stock-balance')
+        $this->getJson('/api/v1/products/999999/stock-balance')
             ->assertNotFound();
     }
 }

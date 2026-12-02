@@ -4,25 +4,17 @@ namespace Tests\Feature\Api\V1\Catalog;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class CategoryCrudTest extends TestCase
+class CategoryCrudTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    private function authenticate(): void
-    {
-        $this->actingAs(User::factory()->create(), 'sanctum');
-    }
-
     public function test_category_can_be_created(): void
     {
-        $this->authenticate();
-
         $response = $this->postJson('/api/v1/categories', [
             'name'        => 'Electronics',
             'description' => 'Electronic devices',
@@ -41,8 +33,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_can_be_created_with_parent(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create();
 
         $response = $this->postJson('/api/v1/categories', [
@@ -57,8 +47,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_creation_requires_name(): void
     {
-        $this->authenticate();
-
         $this->postJson('/api/v1/categories', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('name');
@@ -66,8 +54,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_cannot_be_created_with_deleted_parent(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create();
         $parent->delete();
 
@@ -80,8 +66,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_can_be_shown(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create([
             'name' => 'Electronics',
         ]);
@@ -94,8 +78,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_can_be_updated(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create([
             'name' => 'Old name',
         ]);
@@ -116,8 +98,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_cannot_be_assigned_to_itself_as_parent(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create();
 
         $this->patchJson("/api/v1/categories/{$category->id}", [
@@ -128,8 +108,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_cannot_be_moved_into_its_descendant(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create();
         $child = Category::factory()->create([
             'parent_id' => $parent->id,
@@ -143,8 +121,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_can_be_soft_deleted(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create();
 
         $this->deleteJson("/api/v1/categories/{$category->id}")
@@ -157,8 +133,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_cannot_be_deleted_when_it_has_children(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create();
 
         Category::factory()->create([
@@ -176,8 +150,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_category_cannot_be_deleted_when_it_has_products(): void
     {
-        $this->authenticate();
-
         $this->seed([
             UnitSeeder::class,
             CurrencySeeder::class,
@@ -200,8 +172,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_active_category_cannot_be_created_under_inactive_parent(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create([
             'is_active' => false,
         ]);
@@ -216,8 +186,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_inactive_category_can_be_created_under_inactive_parent(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create([
             'is_active' => false,
         ]);
@@ -233,8 +201,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_active_category_cannot_be_moved_under_inactive_parent(): void
     {
-        $this->authenticate();
-
         $category = Category::factory()->create();
         $inactiveParent = Category::factory()->create([
             'is_active' => false,
@@ -249,8 +215,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_inactive_category_cannot_be_activated_under_inactive_parent(): void
     {
-        $this->authenticate();
-
         $parent = Category::factory()->create([
             'is_active' => false,
         ]);
@@ -269,8 +233,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_deactivating_category_deactivates_all_descendants(): void
     {
-        $this->authenticate();
-
         $root = Category::factory()->create();
         $child = Category::factory()->create([
             'parent_id' => $root->id,
@@ -301,8 +263,6 @@ class CategoryCrudTest extends TestCase
 
     public function test_reactivating_parent_does_not_reactivate_descendants(): void
     {
-        $this->authenticate();
-
         $root = Category::factory()->create();
         $child = Category::factory()->create([
             'parent_id' => $root->id,
@@ -329,6 +289,8 @@ class CategoryCrudTest extends TestCase
 
     public function test_guest_cannot_create_category(): void
     {
+        $this->unauthenticate();
+
         $this->postJson('/api/v1/categories', [
             'name' => 'Electronics',
         ])->assertUnauthorized();
