@@ -2,23 +2,19 @@
 
 namespace Tests\Feature\Api\V1\Warehouse;
 
+use App\Models\Order;
 use App\Models\Product;
-use App\Models\User;
+use App\Models\StockMovement;
 use App\Models\Warehouse;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class WarehouseCrudTest extends TestCase
+class WarehouseCrudTest extends ApiTestCase
 {
     use RefreshDatabase;
-
-    protected function authenticate(): void
-    {
-        $this->actingAs(User::factory()->create(), 'sanctum');
-    }
 
     protected function setUp(): void
     {
@@ -32,8 +28,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_can_be_created(): void
     {
-        $this->authenticate();
-
         $response = $this->postJson('/api/v1/warehouses', [
             'code'    => 'WH-001',
             'name'    => 'Main Warehouse',
@@ -56,8 +50,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_creation_requires_code_and_name(): void
     {
-        $this->authenticate();
-
         $this->postJson('/api/v1/warehouses', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['code', 'name']);
@@ -65,8 +57,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_code_must_be_unique(): void
     {
-        $this->authenticate();
-
         Warehouse::factory()->create([
             'code' => 'WH-001',
         ]);
@@ -81,8 +71,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_can_be_shown(): void
     {
-        $this->authenticate();
-
         $warehouse = Warehouse::factory()->create();
 
         $this->getJson("/api/v1/warehouses/{$warehouse->id}")
@@ -94,8 +82,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_can_be_updated(): void
     {
-        $this->authenticate();
-
         $warehouse = Warehouse::factory()->create([
             'code' => 'WH-001',
             'name' => 'Old Name',
@@ -121,8 +107,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_can_keep_its_own_code_when_updated(): void
     {
-        $this->authenticate();
-
         $warehouse = Warehouse::factory()->create([
             'code' => 'WH-001',
         ]);
@@ -136,8 +120,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_code_must_be_unique_when_updated(): void
     {
-        $this->authenticate();
-
         $first = Warehouse::factory()->create([
             'code' => 'WH-001',
         ]);
@@ -155,8 +137,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_can_be_deleted_without_dependencies(): void
     {
-        $this->authenticate();
-
         $warehouse = Warehouse::factory()->create();
 
         $this->deleteJson("/api/v1/warehouses/{$warehouse->id}")
@@ -169,8 +149,6 @@ class WarehouseCrudTest extends TestCase
 
     public function test_warehouse_cannot_be_deleted_when_it_has_stock_records(): void
     {
-        $this->authenticate();
-
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
 
@@ -192,7 +170,7 @@ class WarehouseCrudTest extends TestCase
 
     public function test_guest_cannot_manage_warehouses(): void
     {
-        auth('sanctum')->forgetUser();
+        $this->unauthenticate();
 
         $warehouse = Warehouse::factory()->create();
 
@@ -203,5 +181,61 @@ class WarehouseCrudTest extends TestCase
 
         $this->getJson("/api/v1/warehouses/{$warehouse->id}")
             ->assertUnauthorized();
+    }
+
+    public function test_warehouse_cannot_be_deleted_when_it_has_incoming_stock_movements(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+        $product = Product::factory()->create();
+
+        StockMovement::factory()
+            ->receipt()
+            ->create([
+                'product_id'      => $product->id,
+                'to_warehouse_id' => $warehouse->id,
+            ]);
+
+        $this->deleteJson("/api/v1/warehouses/{$warehouse->id}")
+            ->assertConflict();
+
+        $this->assertDatabaseHas('warehouses', [
+            'id' => $warehouse->id,
+        ]);
+    }
+
+    public function test_warehouse_cannot_be_deleted_when_it_has_outgoing_stock_movements(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+        $product = Product::factory()->create();
+
+        StockMovement::factory()
+            ->writeOff()
+            ->create([
+                'product_id'        => $product->id,
+                'from_warehouse_id' => $warehouse->id,
+            ]);
+
+        $this->deleteJson("/api/v1/warehouses/{$warehouse->id}")
+            ->assertConflict();
+
+        $this->assertDatabaseHas('warehouses', [
+            'id' => $warehouse->id,
+        ]);
+    }
+
+    public function test_warehouse_cannot_be_deleted_when_it_has_orders(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+
+        Order::factory()->create([
+            'warehouse_id' => $warehouse->id,
+        ]);
+
+        $this->deleteJson("/api/v1/warehouses/{$warehouse->id}")
+            ->assertConflict();
+
+        $this->assertDatabaseHas('warehouses', [
+            'id' => $warehouse->id,
+        ]);
     }
 }

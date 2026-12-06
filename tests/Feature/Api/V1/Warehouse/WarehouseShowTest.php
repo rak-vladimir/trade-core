@@ -2,17 +2,18 @@
 
 namespace Tests\Feature\Api\V1\Warehouse;
 
-use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Tests\ApiTestCase;
 
-class WarehouseShowTest extends TestCase
+class WarehouseShowTest extends ApiTestCase
 {
     use RefreshDatabase;
 
     public function test_guest_cannot_view_warehouse(): void
     {
+        $this->unauthenticate();
+
         $warehouse = Warehouse::factory()->create();
 
         $this->getJson("/api/v1/warehouses/{$warehouse->id}")
@@ -28,8 +29,7 @@ class WarehouseShowTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/warehouses/{$warehouse->id}")
+        $this->getJson("/api/v1/warehouses/{$warehouse->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $warehouse->id)
             ->assertJsonPath('data.code', 'WH-100')
@@ -44,8 +44,7 @@ class WarehouseShowTest extends TestCase
             'is_active' => false,
         ]);
 
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson("/api/v1/warehouses/{$warehouse->id}")
+        $this->getJson("/api/v1/warehouses/{$warehouse->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $warehouse->id)
             ->assertJsonPath('data.is_active', false);
@@ -53,8 +52,7 @@ class WarehouseShowTest extends TestCase
 
     public function test_nonexistent_warehouse_returns_not_found(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->getJson('/api/v1/warehouses/999999')
+        $this->getJson('/api/v1/warehouses/999999')
             ->assertNotFound();
     }
 }

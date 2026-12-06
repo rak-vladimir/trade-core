@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\Catalog\UpdateProductRequest;
 use App\Http\Resources\Api\V1\Catalog\ProductResource;
 use App\Models\Product;
 use App\Services\Catalog\CategoryService;
+use App\Services\IndexQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -29,50 +30,34 @@ class ProductController extends Controller
         $filters = $request->validated();
 
         $query = Product::query()
-            ->with(['category', 'unit', 'currency']);
-
-        if (isset($filters['search']) && $filters['search'] !== '') {
-            $search = mb_strtolower($filters['search']);
-            $search = "%{$search}%";
-
-            $query->where(function ($query) use ($search): void {
-                $query
-                    ->where('name', 'ilike', $search)
-                    ->orWhere('sku', 'ilike', $search);
-            });
-        }
-
-        if (isset($filters['category_id'])) {
-            $categoryIds = $this->categoryService->getActiveDescendantIds(
-                (int)$filters['category_id'],
+            ->with(['category', 'unit', 'currency'])
+            ->when(
+                isset($filters['category_id']),
+                fn($query) => $query->whereIn(
+                    'category_id',
+                    $this->categoryService->getActiveDescendantIds(
+                        (int)$filters['category_id'],
+                    ),
+                ),
+            )
+            ->when(
+                isset($filters['unit_id']),
+                fn($query) => $query->where('unit_id', $filters['unit_id']),
+            )
+            ->when(
+                isset($filters['currency_id']),
+                fn($query) => $query->where('currency_id', $filters['currency_id']),
+            )
+            ->when(
+                array_key_exists('is_active', $filters),
+                fn($query) => $query->where('is_active', $filters['is_active']),
+                fn($query) => $query->where('is_active', true),
             );
 
-            $query->whereIn('category_id', $categoryIds);
-        }
-
-        if (isset($filters['unit_id'])) {
-            $query->where('unit_id', $filters['unit_id']);
-        }
-
-        if (isset($filters['currency_id'])) {
-            $query->where('currency_id', $filters['currency_id']);
-        }
-
-        if (array_key_exists('is_active', $filters)) {
-            $query->where('is_active', $filters['is_active']);
-        } else {
-            $query->where('is_active', true);
-        }
-
-        $sort = $filters['sort'] ?? 'created_at';
-        $direction = $filters['direction'] ?? 'desc';
-        $perPage = $filters['per_page'] ?? 15;
-
-        $products = $query
-            ->orderBy($sort, $direction)
-            ->orderByDesc('id')
-            ->paginate($perPage)
-            ->withQueryString();
+        $products = IndexQueryService::for($query, $filters)
+            ->search('name', 'sku')
+            ->sort(['code', 'name'], 'name', 'asc')
+            ->paginate();
 
         return ProductResource::collection($products);
     }

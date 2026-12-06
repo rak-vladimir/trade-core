@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Api\V1\Warehouse\UpdateWarehouseRequest;
 use App\Http\Resources\Api\V1\Warehouse\WarehouseResource;
 use App\Models\Warehouse;
+use App\Services\IndexQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +21,16 @@ class WarehouseController extends Controller
      */
     public function index(IndexWarehouseRequest $request): AnonymousResourceCollection
     {
-        $warehouses = Warehouse::query()
+        $query = Warehouse::query()
             ->when(
                 $request->has('is_active'),
                 fn($query) => $query->where('is_active', $request->boolean('is_active')),
-                fn($query) => $query->where('is_active', true),
-            )
-            ->orderBy('name')
-            ->get();
+            );
+
+        $warehouses = IndexQueryService::for($query, $request->validated())
+            ->search('name', 'code')
+            ->sort(['code', 'name'])
+            ->paginate();
 
         return WarehouseResource::collection($warehouses);
     }
