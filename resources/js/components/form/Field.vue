@@ -13,7 +13,7 @@ interface Props {
     trans?: string;
     required?: boolean;
     hint?: string;
-    error?: string;
+    error?: string | string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -32,8 +32,17 @@ const errorId = computed(() => `${fieldId.value}-error`);
 
 const errorKey = computed(() => props.name ?? props.for);
 const error = computed(() => props.error ?? (errorKey.value ? form?.errors[errorKey.value] : undefined));
+const errorMessages = computed(() => {
+    if (Array.isArray(error.value)) {
+        return error.value;
+    }
 
-const invalid = computed(() => Boolean(error.value));
+    return error.value ? [error.value] : [];
+});
+
+const errorMessage = computed(() => errorMessages.value[0]);
+
+const invalid = computed(() => errorMessages.value.length > 0);
 
 const describedBy = computed(() => {
     const ids: string[] = [];
@@ -42,7 +51,7 @@ const describedBy = computed(() => {
         ids.push(hintId.value);
     }
 
-    if (error.value) {
+    if (invalid.value) {
         ids.push(errorId.value);
     }
 
@@ -54,7 +63,7 @@ provide(FIELD_CONTEXT_KEY, {
     name: fieldName,
     describedBy,
     invalid,
-    error,
+    error: errorMessage,
 });
 </script>
 
@@ -72,8 +81,10 @@ provide(FIELD_CONTEXT_KEY, {
             {{ hint }}
         </p>
 
-        <p v-if="error" :id="errorId" class="field-error" role="alert">
-            {{ error }}
-        </p>
+        <div v-if="invalid" :id="errorId" class="field-error" role="alert">
+            <p v-for="(message, index) in errorMessages" :key="index">
+                {{ message }}
+            </p>
+        </div>
     </div>
 </template>

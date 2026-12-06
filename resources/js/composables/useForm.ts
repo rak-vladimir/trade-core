@@ -5,7 +5,7 @@ import api from '@/services/api';
 import { ApiError } from '@/services/api-errors';
 
 export type FormMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
-export type FormErrors = Record<string, string>;
+export type FormErrors = Record<string, string | string[]>;
 
 export interface FormProgress {
     loaded: number;
@@ -101,20 +101,32 @@ function isEqual(left: unknown, right: unknown): boolean {
         return left.length === right.length && left.every((value, index) => isEqual(value, right[index]));
     }
 
-    if (left !== null && right !== null && typeof left === 'object' && typeof right === 'object' && !Array.isArray(left) && !Array.isArray(right)) {
+    if (
+        left !== null &&
+        right !== null &&
+        typeof left === 'object' &&
+        typeof right === 'object' &&
+        !Array.isArray(left) &&
+        !Array.isArray(right)
+    ) {
         const leftRecord = left as Record<string, unknown>;
         const rightRecord = right as Record<string, unknown>;
         const leftKeys = Object.keys(leftRecord);
         const rightKeys = Object.keys(rightRecord);
 
-        return leftKeys.length === rightKeys.length && leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]));
+        return (
+            leftKeys.length === rightKeys.length &&
+            leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]))
+        );
     }
 
     return false;
 }
 
 function normalizeErrors(errors: Record<string, string | string[]>): FormErrors {
-    return Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, Array.isArray(messages) ? (messages[0] ?? '') : messages]));
+    return Object.fromEntries(
+        Object.entries(errors).map(([field, messages]) => [field, Array.isArray(messages) ? [...messages] : messages]),
+    );
 }
 
 export function useForm<T extends object>(initialData: T): Form<T> {
@@ -137,7 +149,9 @@ export function useForm<T extends object>(initialData: T): Form<T> {
         recentlySuccessful: false,
 
         data(): T {
-            return clone(Object.fromEntries(Object.keys(defaults).map((key) => [key, (this as unknown as Record<string, unknown>)[key]])) as T);
+            return clone(
+                Object.fromEntries(Object.keys(defaults).map((key) => [key, (this as unknown as Record<string, unknown>)[key]])) as T,
+            );
         },
 
         transform(callback: FormTransform<T>) {

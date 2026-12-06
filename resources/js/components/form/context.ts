@@ -1,7 +1,7 @@
 import type { ComputedRef, InjectionKey } from 'vue';
 
 export interface FormContext {
-    errors: Record<string, string>;
+    errors: Record<string, string | string[]>;
     processing: boolean;
     hasErrors: boolean;
     clearErrors: (...fields: string[]) => void;

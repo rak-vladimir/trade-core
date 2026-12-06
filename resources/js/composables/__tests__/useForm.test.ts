@@ -185,7 +185,7 @@ describe('useForm', () => {
 
         expect(form.errors).toEqual({
             name: 'Required',
-            email: 'Invalid email',
+            email: ['Invalid email', 'Another error'],
         });
         expect(form.hasErrors).toBe(true);
 
@@ -255,7 +255,7 @@ describe('useForm', () => {
 
         await expect(form.post('/users')).rejects.toBe(error);
 
-        expect(form.errors.email).toBe('The email field is required.');
+        expect(form.errors.email).toEqual(['The email field is required.']);
         expect(form.hasErrors).toBe(true);
         expect(form.processing).toBe(false);
         expect(form.wasSuccessful).toBe(false);
