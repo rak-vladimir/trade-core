@@ -56,7 +56,8 @@
     },
     "navigation": {
         "dashboard": "Dashboard",
-        "catalog": "Product Catalog",
+        "catalog": "Catalog",
+        "sales": "Sales",
         "categories": "Categories",
         "products": "Products",
         "warehouses": "Warehouses",
@@ -84,6 +85,7 @@
         "next": "Next"
     },
     "common": {
+        "all": "All",
         "loading": "Loading...",
         "noData": "No data available",
         "success": "Operation completed successfully",
@@ -113,12 +115,25 @@
         "unit": "Unit",
         "currency": "Currency",
         "sortBy": "Sort by",
-        "sortDirection": "Sort direction"
+        "sortDirection": "Sort direction",
+        "email": "Email",
+        "phone": "Phone",
+        "notes": "Notes",
+        "customer": "Customer",
+        "warehouse": "Warehouse",
+        "number": "Number",
+        "totalAmount": "Total amount",
+        "product": "Product",
+        "quantity": "Quantity",
+        "comment": "Comment"
     },
     "statuses": {
         "active": "Active",
         "inactive": "Inactive",
-        "all": "All statuses"
+        "all": "All statuses",
+        "confirmed": "Confirmed",
+        "shipped": "Shipped",
+        "cancelled": "Cancelled"
     },
     "products": {
         "title": "Products",
@@ -163,5 +178,40 @@
         "deleteConflict": "Cannot delete a warehouse that is used by stock, stock movements or orders.",
         "actionError": "Unable to perform the warehouse operation.",
         "searchPlaceholder": "Warehouse name or code"
+    },
+    "customers": {
+        "title": "Customers",
+        "description": "Manage customers",
+        "creation": "Customer creation",
+        "editing": "Editing customer",
+        "searchPlaceholder": "Name, email or phone",
+        "empty": "No customers found",
+        "loadError": "Unable to load customers",
+        "formDescription": "Enter the customer details.",
+        "saveError": "Unable to save customer",
+        "actionError": "Unable to perform the customer operation."
+    },
+    "orders": {
+        "title": "Orders",
+        "description": "Manage orders and their statuses",
+        "searchPlaceholder": "Search by order number",
+        "dateFrom": "Date from",
+        "dateTo": "Date to",
+        "empty": "No orders found",
+        "loadError": "Failed to load orders",
+        "filtersLoadError": "Failed to load customers and warehouses",
+        "creation": "Create order",
+        "formDescription": "Select a customer, warehouse, and products for the new order",
+        "items": "Order items",
+        "addItem": "Add product",
+        "create": "Create order",
+        "saveError": "Failed to create order",
+        "mixedCurrenciesError": "Products in an order must use the same currency",
+        "details": "Order details",
+        "createdBy": "Created by",
+        "ship": "Ship order",
+        "cancel": "Cancel order",
+        "notFound": "Order not found",
+        "actionError": "Unable to perform the order operation"
     }
 }

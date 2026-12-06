@@ -37,11 +37,6 @@ const router = createRouter({
             meta: { requiresAuth: true },
         },
         {
-            path: '/:pathMatch(.*)*',
-            name: 'not-found',
-            component: () => import('@/pages/NotFoundPage.vue'),
-        },
-        {
             path: '/products',
             name: 'products',
             component: () => import('@/pages/ProductsPage.vue'),
@@ -76,6 +71,47 @@ const router = createRouter({
             name: 'categories.edit',
             component: () => import('@/pages/CategoryFormPage.vue'),
             meta: { requiresAuth: true },
+        },
+        {
+            path: '/customers',
+            name: 'customers',
+            component: () => import('@/pages/CustomersPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/customers/create',
+            name: 'customers.create',
+            component: () => import('@/pages/CustomerFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/customers/:id/edit',
+            name: 'customers.edit',
+            component: () => import('@/pages/CustomerFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/orders',
+            name: 'orders',
+            component: () => import('@/pages/OrdersPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/orders/create',
+            name: 'orders.create',
+            component: () => import('@/pages/OrderFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/orders/:id',
+            name: 'orders.show',
+            component: () => import('@/pages/OrderDetailsPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/:pathMatch(.*)*',
+            name: 'not-found',
+            component: () => import('@/pages/NotFoundPage.vue'),
         },
     ],
 });

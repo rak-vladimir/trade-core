@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\Sales\IndexOrderRequest;
 use App\Http\Requests\Api\V1\Sales\StoreOrderRequest;
 use App\Http\Resources\Api\V1\Sales\OrderResource;
 use App\Models\Order;
+use App\Services\IndexQueryService;
 use App\Services\Sales\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,13 +15,12 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class OrderController extends Controller
 {
+
     public function index(IndexOrderRequest $request): AnonymousResourceCollection
     {
         $filters = $request->validated();
-        $sort = $filters['sort'] ?? 'created_at';
-        $direction = $filters['direction'] ?? 'desc';
 
-        $orders = Order::query()
+        $query = Order::query()
             ->with([
                 'customer',
                 'currency',
@@ -31,35 +31,30 @@ class OrderController extends Controller
                 'items.product.currency',
             ])
             ->when(
-                $filters['search'] ?? null,
-                fn($query, $search) => $query->where('number', 'ilike', "%{$search}%")
+                isset($filters['customer_id']),
+                fn($query) => $query->where('customer_id', $filters['customer_id'])
             )
             ->when(
-                $filters['customer_id'] ?? null,
-                fn($query, $customerId) => $query->where('customer_id', $customerId)
+                isset($filters['warehouse_id']),
+                fn($query) => $query->where('warehouse_id', $filters['warehouse_id'])
             )
             ->when(
-                $filters['warehouse_id'] ?? null,
-                fn($query, $warehouseId) => $query->where('warehouse_id', $warehouseId)
+                isset($filters['status']),
+                fn($query) => $query->where('status', $filters['status'])
             )
             ->when(
-                $filters['status'] ?? null,
-                fn($query, $status) => $query->where('status', $status)
+                isset($filters['date_from']),
+                fn($query) => $query->whereDate('created_at', '>=', $filters['date_from'])
             )
             ->when(
-                $filters['date_from'] ?? null,
-                fn($query, $date) => $query->whereDate('created_at', '>=', $date)
-            )
-            ->when(
-                $filters['date_to'] ?? null,
-                fn($query, $date) => $query->whereDate('created_at', '<=', $date)
-            )
-            ->orderBy($sort, $direction)
-            ->when(
-                $sort !== 'id',
-                fn($query) => $query->orderBy('id', $direction)
-            )
-            ->paginate($filters['per_page'] ?? 15);
+                isset($filters['date_to']),
+                fn($query) => $query->whereDate('created_at', '<=', $filters['date_to'])
+            );
+
+        $orders = IndexQueryService::for($query, $filters)
+            ->search('number')
+            ->sort(['number', 'status', 'total_amount', 'created_at'])
+            ->paginate();
 
         return OrderResource::collection($orders);
     }

@@ -43,7 +43,6 @@ async function submit(): Promise<void> {
             Object.assign(form.errors, error.errors);
             return;
         }
-
         generalError.value = error instanceof ApiError && error.status === undefined ? 'network' : 'credentials';
     }
 }

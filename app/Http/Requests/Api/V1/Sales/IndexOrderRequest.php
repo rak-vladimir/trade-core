@@ -29,8 +29,8 @@ class IndexOrderRequest extends FormRequest
             'customer_id'  => ['sometimes', 'integer', 'min:1'],
             'warehouse_id' => ['sometimes', 'integer', 'min:1'],
             'status'       => ['sometimes', Rule::enum(OrderStatus::class)],
-            'date_from'    => ['sometimes', 'date'],
-            'date_to'      => ['sometimes', 'date', 'after_or_equal:date_from'],
+            'date_from' => ['sometimes', 'nullable', 'date'],
+            'date_to'   => ['sometimes', 'nullable', 'date', 'after_or_equal:date_from'],
             'sort'         => [
                 'sometimes',
                 Rule::in(['number', 'status', 'total_amount', 'created_at']),
