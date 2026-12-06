@@ -157,11 +157,11 @@ onMounted(loadData);
     <section class="mx-auto w-full max-w-3xl space-y-6">
         <div>
             <h1 class="text-2xl font-semibold">
-                {{ $t(isEdit ? 'catalog.categories.edit' : 'catalog.categories.create') }}
+                {{ $t(isEdit ? 'categories.editing' : 'categories.creation') }}
             </h1>
 
             <p class="mt-1 text-sm text-gray-500">
-                {{ $t('catalog.categories.formDescription') }}
+                {{ $t('categories.formDescription') }}
             </p>
         </div>
 
@@ -171,20 +171,20 @@ onMounted(loadData);
             </div>
 
             <Alert v-else-if="error === 'loadError'" variant="danger">
-                {{ $t('catalog.categories.loadError') }}
+                {{ $t('categories.loadError') }}
             </Alert>
 
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
-                    <Field for="category-name" name="name" trans="catalog.categories.name" required>
-                        <Input id="category-name" v-model="form.name" name="name" autocomplete="off" required />
+                    <Field for="name" trans="fields.name" required>
+                        <Input v-model="form.name" autocomplete="off" required />
                     </Field>
 
-                    <Field for="category-parent" name="parent_id" trans="catalog.categories.parent">
-                        <Select id="category-parent" v-model="form.parent_id" name="parent_id" :placeholder="$t('catalog.categories.rootCategory')">
+                    <Field for="parent_id" trans="fields.parentCategory">
+                        <Select v-model="form.parent_id">
                             <template #options>
                                 <option :value="null">
-                                    {{ $t('catalog.categories.rootCategory') }}
+                                    {{ $t('categories.rootCategory') }}
                                 </option>
 
                                 <option
@@ -199,18 +199,18 @@ onMounted(loadData);
                         </Select>
                     </Field>
 
-                    <Field for="category-description" name="description" trans="catalog.categories.descriptionField">
-                        <Textarea id="category-description" v-model="form.description" name="description" :rows="4" />
+                    <Field for="description" trans="fields.description">
+                        <Textarea v-model="form.description" :rows="4" />
                     </Field>
 
-                    <Field for="category-active" name="is_active" trans="catalog.categories.status">
-                        <Toggle id="category-active" v-model="form.is_active" type="switch">
-                            {{ $t('catalog.categories.active') }}
+                    <Field trans="fields.status">
+                        <Toggle v-model="form.is_active" name="is_active" type="switch">
+                            {{ form.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                         </Toggle>
                     </Field>
 
                     <Alert v-if="error === 'saveError'" variant="danger">
-                        {{ $t('catalog.categories.saveError') }}
+                        {{ $t('categories.saveError') }}
                     </Alert>
 
                     <div class="flex justify-end gap-3 border-t border-gray-200 pt-5">

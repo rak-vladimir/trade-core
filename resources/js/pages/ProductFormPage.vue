@@ -14,6 +14,7 @@ import Textarea from '@/components/form/Textarea.vue';
 import Toggle from '@/components/form/Toggle.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
+import Alert from '@/components/ui/Alert.vue';
 
 interface ProductFormData {
     category_id: number | null;
@@ -98,7 +99,7 @@ async function loadData(): Promise<void> {
 
     try {
         const [loadedCategories, loadedUnits, loadedCurrencies, product] = await Promise.all([
-            getCategories({ is_active: true }),
+            getCategories(),
             getUnits(),
             getCurrencies(),
             isEdit.value ? getProduct(productId.value) : Promise.resolve(null),
@@ -152,11 +153,11 @@ onMounted(loadData);
     <section class="mx-auto w-full max-w-3xl space-y-6">
         <div>
             <h1 class="text-2xl font-semibold">
-                {{ $t(isEdit ? 'catalog.products.edit' : 'catalog.products.create') }}
+                {{ $t(isEdit ? 'products.editing' : 'products.creation') }}
             </h1>
 
             <p class="mt-1 text-sm text-gray-500">
-                {{ $t('catalog.products.formDescription') }}
+                {{ $t('products.formDescription') }}
             </p>
         </div>
 
@@ -165,22 +166,22 @@ onMounted(loadData);
                 {{ $t('common.loading') }}
             </div>
 
-            <div v-else-if="error === 'loadError'" role="alert" class="text-sm text-red-600">
-                {{ $t('catalog.products.loadError') }}
-            </div>
+            <Alert v-else-if="error === 'loadError'" variant="danger">
+                {{ $t('products.loadError') }}
+            </Alert>
 
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
-                    <Field for="product-name" name="name" trans="catalog.products.name" required>
-                        <Input id="product-name" v-model="form.name" name="name" autocomplete="off" required />
+                    <Field for="name" trans="fields.name" required>
+                        <Input v-model.trim="form.name" autocomplete="off" required />
                     </Field>
 
-                    <Field for="product-sku" name="sku" trans="catalog.products.sku" required>
-                        <Input id="product-sku" v-model="form.sku" name="sku" autocomplete="off" required />
+                    <Field for="sku" trans="fields.sku" required>
+                        <Input v-model.trim="form.sku" autocomplete="off" required />
                     </Field>
 
-                    <Field for="product-category" name="category_id" trans="catalog.products.category" required>
-                        <Select id="product-category" v-model="form.category_id" name="category_id" :placeholder="$t('catalog.products.category')">
+                    <Field for="category_id" trans="fields.category" required>
+                        <Select v-model="form.category_id" :placeholder="$t('fields.category')" required>
                             <template #options>
                                 <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
                                     {{ `${'— '.repeat(category.depth)}${category.name}` }}
@@ -189,18 +190,18 @@ onMounted(loadData);
                         </Select>
                     </Field>
 
-                    <Field for="product-unit" name="unit_id" trans="catalog.products.unit" required>
-                        <Select id="product-unit" v-model="form.unit_id" name="unit_id" :placeholder="$t('catalog.products.unit')">
+                    <Field for="unit_id" trans="fields.unit" required>
+                        <Select v-model="form.unit_id" :placeholder="$t('fields.unit')" required>
                             <template #options>
                                 <option v-for="unit in units" :key="unit.id" :value="unit.id">
-                                    {{ unit.code }}
+                                    {{ $t(`units.${unit.code}.name`) }}
                                 </option>
                             </template>
                         </Select>
                     </Field>
 
-                    <Field for="product-currency" name="currency_id" trans="catalog.products.currency" required>
-                        <Select id="product-currency" v-model="form.currency_id" name="currency_id" :placeholder="$t('catalog.products.currency')">
+                    <Field for="currency_id" trans="fields.currency" required>
+                        <Select v-model="form.currency_id" :placeholder="$t('fields.currency')" required>
                             <template #options>
                                 <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
                                     {{ currency.code }} — {{ currency.name }}
@@ -209,31 +210,22 @@ onMounted(loadData);
                         </Select>
                     </Field>
 
-                    <Field for="product-price" name="price" trans="catalog.products.price" required>
-                        <Input
-                            id="product-price"
-                            v-model="form.price"
-                            name="price"
-                            type="number"
-                            min="0.0001"
-                            max="9999999999999999.9999"
-                            step="0.0001"
-                            required
-                        />
+                    <Field for="price" trans="fields.price" required>
+                        <Input v-model="form.price" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" required />
                     </Field>
 
-                    <Field for="product-description" name="description" trans="catalog.products.description">
-                        <Textarea id="product-description" v-model="form.description" name="description" :rows="4" />
+                    <Field for="description" trans="fields.description">
+                        <Textarea v-model="form.description" :rows="4" />
                     </Field>
 
-                    <Field for="product-active" name="is_active" trans="catalog.products.status">
-                        <Toggle id="product-active" v-model="form.is_active" type="switch">
-                            {{ $t('catalog.products.active') }}
+                    <Field for="is_active" trans="fields.status">
+                        <Toggle id="is_active" v-model="form.is_active" type="switch">
+                            {{ form.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                         </Toggle>
                     </Field>
 
                     <p v-if="error === 'saveError'" role="alert" class="text-sm text-red-600">
-                        {{ $t('catalog.products.saveError') }}
+                        {{ $t('products.saveError') }}
                     </p>
 
                     <div class="flex justify-end gap-3 border-t border-gray-200 pt-5">

@@ -19,6 +19,24 @@ const router = createRouter({
             meta: { guestOnly: true },
         },
         {
+            path: '/warehouses',
+            name: 'warehouses',
+            component: () => import('@/pages/WarehousesPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/warehouses/create',
+            name: 'warehouses.create',
+            component: () => import('@/pages/WarehouseFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
+            path: '/warehouses/:id/edit',
+            name: 'warehouses.edit',
+            component: () => import('@/pages/WarehouseFormPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
             path: '/:pathMatch(.*)*',
             name: 'not-found',
             component: () => import('@/pages/NotFoundPage.vue'),

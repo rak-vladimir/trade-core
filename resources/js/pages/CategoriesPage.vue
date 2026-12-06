@@ -86,7 +86,7 @@ async function loadCategories(params: Record<string, unknown>): Promise<void> {
 async function toggleCategoryActive(category: Category): Promise<void> {
     const isActive = !category.is_active;
 
-    if (!isActive && !window.confirm(t('catalog.categories.deactivateConfirm'))) {
+    if (!isActive && !window.confirm(t('categories.deactivateConfirm'))) {
         return;
     }
 
@@ -104,7 +104,7 @@ async function toggleCategoryActive(category: Category): Promise<void> {
 }
 
 async function removeCategory(category: Category): Promise<void> {
-    if (!window.confirm(t('catalog.categories.deleteConfirm', { name: category.name }))) {
+    if (!window.confirm(t('categories.deleteConfirm', { name: category.name }))) {
         return;
     }
 
@@ -127,37 +127,31 @@ async function removeCategory(category: Category): Promise<void> {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold">
-                    {{ $t('catalog.categories.title') }}
+                    {{ $t('categories.title') }}
                 </h1>
 
                 <p class="mt-1 text-sm text-gray-500">
-                    {{ $t('catalog.categories.description') }}
+                    {{ $t('categories.description') }}
                 </p>
             </div>
 
             <Button :to="{ name: 'categories.create' }">
-                {{ $t('catalog.categories.create') }}
+                {{ $t('actions.create') }}
             </Button>
         </div>
 
         <Card class="space-y-4">
             <div class="grid gap-4 md:grid-cols-2">
-                <Field for="category-search" trans="catalog.categories.search">
-                    <Input
-                        id="category-search"
-                        v-model="filter.search"
-                        type="search"
-                        :placeholder="$t('catalog.categories.searchPlaceholder')"
-                        autocomplete="off"
-                    />
+                <Field for="category-search" trans="fields.search">
+                    <Input v-model="filter.search" type="search" :placeholder="$t('categories.searchPlaceholder')" autocomplete="off" />
                 </Field>
 
-                <Field for="category-status" trans="catalog.categories.status">
-                    <Select id="category-status" v-model="filter.filters.is_active">
+                <Field for="category-status" trans="fields.status">
+                    <Select v-model="filter.filters.is_active">
                         <template #options>
-                            <option :value="null">{{ $t('catalog.categories.allStatuses') }}</option>
-                            <option value="1">{{ $t('catalog.categories.active') }}</option>
-                            <option value="0">{{ $t('catalog.categories.inactive') }}</option>
+                            <option :value="null">{{ $t('statuses.all') }}</option>
+                            <option value="1">{{ $t('statuses.active') }}</option>
+                            <option value="0">{{ $t('statuses.inactive') }}</option>
                         </template>
                     </Select>
                 </Field>
@@ -172,21 +166,21 @@ async function removeCategory(category: Category): Promise<void> {
 
         <Card class="overflow-hidden !p-0">
             <Alert v-if="error" variant="danger" class="m-4">
-                {{ $t('catalog.categories.loadError') }}
+                {{ $t('categories.loadError') }}
             </Alert>
 
             <div v-else class="overflow-x-auto">
                 <Alert v-if="actionError" variant="danger" class="m-4">
-                    {{ $t(`catalog.categories.${actionError}`) }}
+                    {{ $t(`categories.${actionError}`) }}
                 </Alert>
 
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-gray-200 bg-gray-50 text-xs text-gray-500 uppercase">
                         <tr>
-                            <th class="px-6 py-4">{{ $t('catalog.categories.name') }}</th>
-                            <th class="px-6 py-4">{{ $t('catalog.categories.status') }}</th>
-                            <th class="px-6 py-4 text-right">{{ $t('actions.edit') }}</th>
-                            <th class="px-6 py-4 text-right">{{ $t('actions.delete') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.name') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.status') }}</th>
+                            <th class="w-1p px-6 py-4">{{ $t('actions.edit') }}</th>
+                            <th class="w-1p px-6 py-4">{{ $t('actions.delete') }}</th>
                         </tr>
                     </thead>
 
@@ -201,7 +195,7 @@ async function removeCategory(category: Category): Promise<void> {
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
                                     <Badge :variant="category.is_active ? 'success' : 'danger'">
-                                        {{ category.is_active ? $t('catalog.categories.active') : $t('catalog.categories.inactive') }}
+                                        {{ category.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                                     </Badge>
 
                                     <Button
@@ -211,7 +205,7 @@ async function removeCategory(category: Category): Promise<void> {
                                         :loading="processingCategoryId === category.id"
                                         @click="toggleCategoryActive(category)"
                                     >
-                                        {{ category.is_active ? $t('catalog.categories.deactivate') : $t('catalog.categories.activate') }}
+                                        {{ category.is_active ? $t('actions.deactivate') : $t('actions.activate') }}
                                     </Button>
                                 </div>
                             </td>
@@ -242,7 +236,7 @@ async function removeCategory(category: Category): Promise<void> {
 
                         <tr v-if="!isLoading && categoryRows.length === 0">
                             <td colspan="4" class="px-6 py-12 text-center text-gray-500">
-                                {{ $t('catalog.categories.empty') }}
+                                {{ $t('categories.empty') }}
                             </td>
                         </tr>
 

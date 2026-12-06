@@ -119,33 +119,27 @@ onMounted(loadCategories);
         <div class="flex items-start justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold">
-                    {{ $t('catalog.products.title') }}
+                    {{ $t('products.title') }}
                 </h1>
 
                 <p class="mt-1 text-sm text-gray-500">
-                    {{ $t('catalog.products.description') }}
+                    {{ $t('products.description') }}
                 </p>
             </div>
 
-            <RouterLink :to="{ name: 'products.create' }" class="btn btn-primary control-md shrink-0">
-                {{ $t('catalog.products.create') }}
-            </RouterLink>
+            <Button :to="{ name: 'products.create' }">
+                {{ $t('actions.create') }}
+            </Button>
         </div>
 
         <Card class="space-y-4">
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <Field for="product-search" trans="catalog.products.search">
-                    <Input
-                        id="product-search"
-                        v-model="filter.search"
-                        type="search"
-                        :placeholder="$t('catalog.products.searchPlaceholder')"
-                        autocomplete="off"
-                    />
+                <Field for="search" trans="fields.search">
+                    <Input v-model="filter.search" type="search" :placeholder="$t('products.searchPlaceholder')" autocomplete="off" />
                 </Field>
 
-                <Field for="product-category" trans="catalog.products.category">
-                    <Select id="product-category" v-model="filter.filters.category_id" :placeholder="$t('catalog.products.category')">
+                <Field for="category_id" trans="fields.category">
+                    <Select v-model="filter.filters.category_id" :placeholder="$t('fields.category')">
                         <template #options>
                             <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
                                 {{ `${'— '.repeat(category.depth)}${category.name}` }}
@@ -154,22 +148,22 @@ onMounted(loadCategories);
                     </Select>
                 </Field>
 
-                <Field for="product-sort" trans="catalog.products.sortBy">
-                    <Select id="product-sort" v-model="filter.sortBy">
+                <Field for="sort" trans="fields.sortBy">
+                    <Select v-model="filter.sortBy">
                         <template #options>
-                            <option value="name">{{ $t('catalog.products.name') }}</option>
-                            <option value="sku">{{ $t('catalog.products.sku') }}</option>
-                            <option value="price">{{ $t('catalog.products.price') }}</option>
-                            <option value="created_at">{{ $t('catalog.products.createdAt') }}</option>
+                            <option value="name">{{ $t('fields.name') }}</option>
+                            <option value="sku">{{ $t('fields.sku') }}</option>
+                            <option value="price">{{ $t('fields.price') }}</option>
+                            <option value="created_at">{{ $t('fields.createdAt') }}</option>
                         </template>
                     </Select>
                 </Field>
 
-                <Field for="product-direction" trans="catalog.products.sortDirection">
-                    <Select id="product-direction" v-model="filter.sortDirection">
+                <Field for="direction" trans="fields.sortDirection">
+                    <Select v-model="filter.sortDirection">
                         <template #options>
-                            <option value="asc">{{ $t('catalog.products.ascending') }}</option>
-                            <option value="desc">{{ $t('catalog.products.descending') }}</option>
+                            <option value="asc">{{ $t('common.ascending') }}</option>
+                            <option value="desc">{{ $t('common.descending') }}</option>
                         </template>
                     </Select>
                 </Field>
@@ -182,24 +176,24 @@ onMounted(loadCategories);
             </div>
 
             <p v-if="categoriesError" role="alert" class="text-sm text-red-600">
-                {{ $t(`catalog.products.${categoriesError}`) }}
+                {{ $t(`products.${categoriesError}`) }}
             </p>
         </Card>
 
         <Card class="overflow-hidden !p-0">
             <div v-if="error" role="alert" class="p-6 text-sm text-red-600">
-                {{ $t(`catalog.products.${error}`) }}
+                {{ $t(`products.${error}`) }}
             </div>
 
             <div v-else class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-gray-200 bg-gray-50 text-xs text-gray-500 uppercase">
                         <tr>
-                            <th class="px-6 py-4">{{ $t('catalog.products.sku') }}</th>
-                            <th class="px-6 py-4">{{ $t('catalog.products.name') }}</th>
-                            <th class="px-6 py-4">{{ $t('catalog.products.category') }}</th>
-                            <th class="px-6 py-4">{{ $t('catalog.products.price') }}</th>
-                            <th class="px-6 py-4">{{ $t('catalog.products.status') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.sku') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.name') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.category') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.price') }}</th>
+                            <th class="px-6 py-4">{{ $t('fields.status') }}</th>
                         </tr>
                     </thead>
 
@@ -225,14 +219,14 @@ onMounted(loadCategories);
 
                             <td class="px-6 py-4">
                                 <Badge :variant="product.is_active ? 'success' : 'danger'">
-                                    {{ product.is_active ? $t('catalog.products.active') : $t('catalog.products.inactive') }}
+                                    {{ product.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                                 </Badge>
                             </td>
                         </tr>
 
                         <tr v-if="!isLoading && products.length === 0">
                             <td colspan="5" class="px-6 py-12 text-center text-gray-500">
-                                {{ $t('catalog.products.empty') }}
+                                {{ $t('products.empty') }}
                             </td>
                         </tr>
 
@@ -246,7 +240,7 @@ onMounted(loadCategories);
             </div>
 
             <div class="flex flex-col gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-sm text-gray-500">{{ $t('catalog.products.total') }}: {{ pagination.total }}</p>
+                <p class="text-sm text-gray-500">{{ $t('common.total') }}: {{ pagination.total }}</p>
 
                 <Pagination v-model:page="filter.page" :last-page="pagination.last_page" :disabled="isLoading" />
             </div>
