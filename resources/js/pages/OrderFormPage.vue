@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+import { useForm } from '@/composables/useForm';
+import { getProducts } from '@/services/catalog';
+import { getCustomers } from '@/services/sales';
+import { getWarehouses } from '@/services/warehouse';
+
+import type { Product } from '@/types/catalog';
+import type { Customer } from '@/types/sales';
+import type { Warehouse } from '@/types/warehouse';
+
+import Field from '@/components/form/Field.vue';
+import Form from '@/components/form/Form.vue';
+import Input from '@/components/form/Input.vue';
+import Select from '@/components/form/Select.vue';
+import Textarea from '@/components/form/Textarea.vue';
+import Alert from '@/components/ui/Alert.vue';
+import Button from '@/components/ui/Button.vue';
+import Card from '@/components/ui/Card.vue';
+
+interface OrderItemData {
+    product_id: number | null;
+    quantity: string;
+}
+
+interface OrderFormData {
+    customer_id: number | null;
+    warehouse_id: number | null;
+    comment: string;
+    items: OrderItemData[];
+}
+
+const router = useRouter();
+
+const isLoading = ref(true);
+const isReady = ref(false);
+const error = ref('');
+
+const customers = ref<Customer[]>([]);
+const warehouses = ref<Warehouse[]>([]);
+const products = ref<Product[]>([]);
+
+const form = useForm<OrderFormData>({
+    customer_id: null,
+    warehouse_id: null,
+    comment: '',
+    items: [{ product_id: null, quantity: '1' }],
+});
+
+const selectedProducts = computed(() => form.items.map((item) => products.value.find((product) => product.id === item.product_id) ?? null));
+
+const currencyIds = computed(() => [
+    ...new Set(selectedProducts.value.filter((product): product is Product => product !== null).map((product) => product.currency.id)),
+]);
+
+const hasMixedCurrencies = computed(() => currencyIds.value.length > 1);
+
+const totalAmount = computed(() =>
+    form.items.reduce((total, item, index) => {
+        const product = selectedProducts.value[index];
+
+        if (!product) {
+            return total;
+        }
+
+        const quantity = Number(item.quantity);
+
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+            return total;
+        }
+
+        return total + Number(product.price) * quantity;
+    }, 0),
+);
+
+const currency = computed(() => {
+    const product = selectedProducts.value.find((item) => item !== null);
+
+    return product?.currency ?? null;
+});
+
+function formatAmount(amount: number): string {
+    if (!currency.value) {
+        return amount.toFixed(2);
+    }
+
+    return `${new Intl.NumberFormat(undefined, {
+        maximumFractionDigits: currency.value.decimal_places,
+    }).format(amount)} ${currency.value.symbol}`;
+}
+
+function addItem(): void {
+    form.items.push({
+        product_id: null,
+        quantity: '1',
+    });
+}
+
+function removeItem(index: number): void {
+    if (form.items.length > 1) {
+        form.items.splice(index, 1);
+        form.clearErrors('items');
+    }
+}
+
+async function loadData(): Promise<void> {
+    isLoading.value = true;
+    error.value = '';
+
+    try {
+        const [customersResponse, warehousesResponse, productsResponse] = await Promise.all([
+            getCustomers({ is_active: 1, per_page: 100 }),
+            getWarehouses({ is_active: 1, per_page: 100 }),
+            getProducts({ is_active: 1, per_page: 100 }),
+        ]);
+
+        customers.value = customersResponse.data;
+        warehouses.value = warehousesResponse.data;
+        products.value = productsResponse.data;
+
+        isReady.value = true;
+    } catch {
+        error.value = 'loadError';
+    } finally {
+        isLoading.value = false;
+    }
+}
+
+async function submit(): Promise<void> {
+    if (!isReady.value || form.processing || hasMixedCurrencies.value) {
+        return;
+    }
+
+    error.value = '';
+
+    form.transform((data) => ({
+        ...data,
+        comment: data.comment.trim() || null,
+        items: data.items.map((item) => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+        })),
+    }));
+
+    try {
+        await form.post('/orders');
+
+        await router.push({ name: 'orders' });
+    } catch {
+        error.value = 'saveError';
+    }
+}
+
+onMounted(loadData);
+</script>
+
+<template>
+    <section class="mx-auto w-full max-w-4xl space-y-6">
+        <div>
+            <h1 class="text-2xl font-semibold">
+                {{ $t('orders.creation') }}
+            </h1>
+
+            <p class="mt-1 text-sm text-gray-500">
+                {{ $t('orders.formDescription') }}
+            </p>
+        </div>
+
+        <Card>
+            <div v-if="isLoading" class="py-8 text-center text-sm text-gray-500">
+                {{ $t('common.loading') }}
+            </div>
+
+            <Alert v-else-if="error === 'loadError'" variant="danger">
+                {{ $t('orders.loadError') }}
+            </Alert>
+
+            <Form v-else :form="form" @submit.prevent="submit">
+                <div class="space-y-6">
+                    <div class="grid gap-5 md:grid-cols-2">
+                        <Field for="customer_id" trans="fields.customer" required>
+                            <Select v-model="form.customer_id" :placeholder="$t('fields.customer')" required>
+                                <template #options>
+                                    <option v-for="customer in customers" :key="customer.id" :value="customer.id">
+                                        {{ customer.name }}
+                                    </option>
+                                </template>
+                            </Select>
+                        </Field>
+
+                        <Field for="warehouse_id" trans="fields.warehouse" required>
+                            <Select v-model="form.warehouse_id" :placeholder="$t('fields.warehouse')" required>
+                                <template #options>
+                                    <option v-for="warehouse in warehouses" :key="warehouse.id" :value="warehouse.id">
+                                        {{ warehouse.code }} — {{ warehouse.name }}
+                                    </option>
+                                </template>
+                            </Select>
+                        </Field>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-medium">
+                                {{ $t('orders.items') }}
+                            </h2>
+
+                            <Button type="button" variant="secondary" scale="sm" @click="addItem">
+                                {{ $t('orders.addItem') }}
+                            </Button>
+                        </div>
+
+                        <div
+                            v-for="(item, index) in form.items"
+                            :key="index"
+                            class="grid items-end gap-3 rounded-lg border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_150px_auto]"
+                        >
+                            <Field :for="`product-${index}`" trans="fields.product" required>
+                                <Select v-model="item.product_id" :placeholder="$t('fields.product')" required>
+                                    <template #options>
+                                        <option
+                                            v-for="product in products"
+                                            :key="product.id"
+                                            :value="product.id"
+                                            :disabled="form.items.some((other, otherIndex) => otherIndex !== index && other.product_id === product.id)"
+                                        >
+                                            {{ product.sku }} — {{ product.name }}
+                                        </option>
+                                    </template>
+                                </Select>
+                            </Field>
+
+                            <Field :for="`quantity-${index}`" trans="fields.quantity" required>
+                                <Input v-model="item.quantity" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" required />
+                            </Field>
+
+                            <Button type="button" variant="danger" :disabled="form.items.length === 1" @click="removeItem(index)">
+                                {{ $t('actions.delete') }}
+                            </Button>
+
+                            <p v-if="selectedProducts[index]" class="text-sm text-gray-500 md:col-span-3">
+                                {{ $t('fields.price') }}:
+                                {{ formatAmount(Number(selectedProducts[index]!.price)) }}
+                            </p>
+                        </div>
+
+                        <p v-if="form.errors['items']" role="alert" class="text-sm text-red-600">
+                            {{ form.errors['items'] }}
+                        </p>
+
+                        <Alert v-if="hasMixedCurrencies" variant="danger">
+                            {{ $t('orders.mixedCurrenciesError') }}
+                        </Alert>
+
+                        <div class="flex justify-end border-t border-gray-200 pt-4">
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500">
+                                    {{ $t('fields.totalAmount') }}
+                                </p>
+                                <p class="text-xl font-semibold">
+                                    {{ formatAmount(totalAmount) }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <Field for="comment" trans="fields.comment">
+                        <Textarea v-model="form.comment" :rows="3" />
+                    </Field>
+
+                    <Alert v-if="error === 'saveError'" variant="danger">
+                        {{ $t('orders.saveError') }}
+                    </Alert>
+
+                    <div class="flex justify-end gap-3 border-t border-gray-200 pt-5">
+                        <Button variant="secondary" @click="router.push({ name: 'orders' })">
+                            {{ $t('actions.cancel') }}
+                        </Button>
+
+                        <Button
+                            type="submit"
+                            :loading="form.processing"
+                            :disabled="!isReady || form.processing || hasMixedCurrencies || form.items.some((item) => !item.product_id)"
+                        >
+                            {{ $t('orders.create') }}
+                        </Button>
+                    </div>
+                </div>
+            </Form>
+        </Card>
+    </section>
+</template>

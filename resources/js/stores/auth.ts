@@ -12,6 +12,12 @@ export const useAuthStore = defineStore('auth', () => {
     const isLoading = ref(false);
     const isAuthenticated = ref(false);
 
+    function clear(): void {
+        user.value = null;
+        isAuthenticated.value = false;
+        isInitialized.value = true;
+    }
+
     async function fetchUser(): Promise<void> {
         isLoading.value = true;
 
@@ -20,8 +26,7 @@ export const useAuthStore = defineStore('auth', () => {
             isAuthenticated.value = true;
         } catch (error: unknown) {
             if (error instanceof ApiError && error.status === 401) {
-                user.value = null;
-                isAuthenticated.value = false;
+                clear();
             } else {
                 throw error;
             }
@@ -48,9 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
 
         try {
             await logoutUser();
-
-            user.value = null;
-            isAuthenticated.value = false;
+            clear();
         } finally {
             isLoading.value = false;
         }
@@ -64,5 +67,6 @@ export const useAuthStore = defineStore('auth', () => {
         fetchUser,
         login,
         logout,
+        clear,
     };
 });

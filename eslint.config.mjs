@@ -23,5 +23,21 @@ export default typescriptEslint.config(
             },
         },
     },
+    {
+        files: ['**/*.vue'],
+        rules: {
+            'vue/require-default-prop': 'off',
+        },
+    },
+    {
+        rules: {
+            'vue/multi-word-component-names': [
+                'error',
+                {
+                    ignores: ['Form', 'Field', 'Input', 'Select', 'Textarea', 'Toggle', 'Button', 'Card', 'Alert', 'Badge', 'Pagination'],
+                },
+            ],
+        },
+    },
     eslintConfigPrettier,
 );

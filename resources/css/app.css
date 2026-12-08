@@ -7,35 +7,177 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+.w-1p {
+    width: 1%;
+}
+
 @layer components {
+    /* Control scales */
+
+    .control-sm {
+        @apply px-2 py-1.5 text-xs;
+    }
+
+    .control-md {
+        @apply px-3 py-2 text-sm;
+    }
+
+    .control-lg {
+        @apply px-4 py-3 text-base;
+    }
+
     /* Buttons */
 
     .btn {
-        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex cursor-pointer items-center justify-center gap-2
+        rounded-lg font-medium transition-colors
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500;
+    }
+
+    .btn:disabled,
+    .btn[aria-disabled='true'] {
+        @apply cursor-not-allowed opacity-60;
     }
 
     .btn-primary {
-        @apply bg-gray-900 text-white hover:bg-gray-700;
+        @apply bg-gray-900 text-white;
+
+        &:not(:disabled):not([aria-disabled='true']):hover {
+            @apply bg-gray-700;
+        }
     }
 
     .btn-secondary {
-        @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+        @apply border border-gray-300 bg-white text-gray-700;
+
+        &:not(:disabled):not([aria-disabled='true']):hover {
+            @apply bg-gray-400;
+        }
     }
 
     .btn-danger {
-        @apply bg-red-600 text-white hover:bg-red-700;
+        @apply bg-red-600 text-white;
+
+        &:not(:disabled):not([aria-disabled='true']):hover {
+            @apply bg-red-700;
+        }
     }
 
     .btn-ghost {
-        @apply bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900;
+        @apply bg-transparent text-gray-600;
+
+        &:not(:disabled):not([aria-disabled='true']):hover {
+            @apply bg-gray-100 text-gray-800;
+        }
     }
 
-    .btn-sm {
-        @apply rounded-md px-3 py-1.5 text-xs;
+    .btn-block {
+        @apply w-full;
     }
 
-    .btn-lg {
-        @apply px-5 py-3 text-base;
+    .btn[aria-busy='true']::before {
+        content: '';
+        @apply size-4 shrink-0 rounded-full border-2 border-current border-r-transparent;
+        animation: btn-spin 0.6s linear infinite;
+    }
+
+    @keyframes btn-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Toggle */
+
+    .toggle-label {
+        @apply inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-700;
+    }
+
+    .toggle-label:has(.toggle:disabled, .toggle-switch-input:disabled) {
+        @apply cursor-not-allowed opacity-60;
+    }
+
+    .toggle {
+        @apply size-4 shrink-0 cursor-pointer accent-indigo-600
+        focus-visible:outline-2 focus-visible:outline-offset-2
+        focus-visible:outline-indigo-500
+        disabled:cursor-not-allowed;
+    }
+
+    .toggle-sm {
+        @apply size-3.5;
+    }
+
+    .toggle-md {
+        @apply size-4;
+    }
+
+    .toggle-lg {
+        @apply size-5;
+    }
+
+    .toggle-error {
+        @apply accent-red-600;
+    }
+
+    /* Switch */
+
+    .toggle-switch-input {
+        @apply sr-only;
+    }
+
+    .toggle-switch-track {
+        @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer
+        items-center rounded-full bg-gray-300 transition-colors;
+    }
+
+    .toggle-switch-thumb {
+        @apply pointer-events-none inline-block size-5
+        translate-x-0.5 rounded-full bg-white shadow-sm transition-transform;
+    }
+
+    .toggle-switch-input:checked + .toggle-switch-track {
+        @apply bg-indigo-600;
+    }
+
+    .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-5;
+    }
+
+    .toggle-switch-input:focus-visible + .toggle-switch-track {
+        @apply outline-2 outline-offset-2 outline-indigo-500;
+    }
+
+    .toggle-switch-input:disabled + .toggle-switch-track {
+        @apply cursor-not-allowed opacity-60;
+    }
+
+    .toggle-switch-input.toggle-error + .toggle-switch-track {
+        @apply bg-red-500;
+    }
+
+    .toggle-label-sm .toggle-switch-track {
+        @apply h-5 w-9;
+    }
+
+    .toggle-label-sm .toggle-switch-thumb {
+        @apply size-4;
+    }
+
+    .toggle-label-sm .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-4;
+    }
+
+    .toggle-label-lg .toggle-switch-track {
+        @apply h-7 w-12;
+    }
+
+    .toggle-label-lg .toggle-switch-thumb {
+        @apply size-6;
+    }
+
+    .toggle-label-lg .toggle-switch-input:checked + .toggle-switch-track .toggle-switch-thumb {
+        @apply translate-x-5;
     }
 
     /* Form controls */
@@ -44,8 +186,37 @@
         @apply mb-1.5 block text-sm font-medium text-gray-700;
     }
 
-    .input {
-        @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 transition outline-none placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
+    .input,
+    .select,
+    .textarea {
+        @apply w-full rounded-lg border border-gray-300
+        bg-white text-gray-900 shadow-sm outline-none transition-colors
+        placeholder:text-gray-400
+        hover:border-gray-400
+        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/75
+        disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500
+        dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
+        dark:placeholder:text-gray-500
+        dark:hover:border-gray-600 dark:focus:border-indigo-400;
+    }
+
+    .select {
+        @apply appearance-none pr-10;
+
+        &:not([multiple]) {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath fill-rule='evenodd' d='M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+        }
+
+        &[multiple] {
+            @apply pr-3;
+        }
+    }
+
+    .textarea {
+        @apply min-h-24 resize-y;
     }
 
     .input-error {
@@ -56,31 +227,82 @@
         @apply mt-1 text-sm text-red-600;
     }
 
-    /* Containers */
+    /* Cards */
 
     .card {
         @apply rounded-xl border border-gray-200 bg-white p-6 shadow-sm;
     }
 
+    .card-sm {
+        @apply p-4;
+    }
+
+    .card-md {
+        @apply p-6;
+    }
+
+    .card-lg {
+        @apply p-8;
+    }
+
+    .card-flat {
+        @apply shadow-none;
+    }
+
     /* Badges */
 
     .badge {
-        @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium;
+        @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
     }
 
     .badge-primary {
-        @apply bg-gray-100 text-gray-700;
+        @apply bg-gray-300 text-gray-700;
     }
 
     .badge-success {
-        @apply bg-green-100 text-green-700;
+        @apply bg-green-300 text-green-700;
     }
 
     .badge-warning {
-        @apply bg-amber-100 text-amber-700;
+        @apply bg-amber-300 text-amber-700;
     }
 
     .badge-danger {
-        @apply bg-red-100 text-red-700;
+        @apply bg-red-300 text-red-700;
+    }
+
+
+    /* Alerts */
+
+    .alert {
+        @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm;
+    }
+
+    .alert-success {
+        @apply border-green-200 bg-green-50 text-green-800;
+    }
+
+    .alert-danger {
+        @apply border-red-200 bg-red-50 text-red-800;
+    }
+
+    .alert-warning {
+        @apply border-amber-200 bg-amber-50 text-amber-800;
+    }
+
+    .alert-info {
+        @apply border-sky-200 bg-sky-50 text-sky-800;
+    }
+
+    .alert-title {
+        @apply mb-1 font-semibold;
+    }
+
+    .alert-close {
+        @apply -mr-1 -mt-1 inline-flex size-7 shrink-0
+        items-center justify-center rounded-md
+        text-xl leading-none text-current opacity-70 transition-opacity
+        hover:opacity-100 cursor-pointer
+        focus-visible:outline-2 focus-visible:outline-offset-2;
     }
 }

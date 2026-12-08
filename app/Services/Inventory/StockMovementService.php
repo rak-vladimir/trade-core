@@ -1,0 +1,317 @@
+<?php
+
+namespace App\Services\Inventory;
+
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\StockMovement;
+use App\Models\Warehouse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class StockMovementService
+{
+    public function receipt(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+    ): StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+        ): StockMovement {
+            $this->lockActiveProduct($productId);
+            $this->lockActiveWarehouses([
+                $warehouseId => 'to_warehouse_id',
+            ]);
+
+            $this->ensureStockExists($productId, $warehouseId);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $stock->increment('quantity', $quantity);
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: null,
+                toWarehouseId: $warehouseId,
+                type: 'receipt',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    public function restoreForCancelledOrder(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+    ): StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+        ): StockMovement {
+            $this->ensureStockExists($productId, $warehouseId);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $stock->increment('quantity', $quantity);
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: null,
+                toWarehouseId: $warehouseId,
+                type: 'receipt',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    public function writeOff(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+        string  $errorField = 'quantity',
+    ): StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+            $errorField,
+        ): StockMovement {
+            $this->lockActiveProduct($productId);
+            $this->lockActiveWarehouses([
+                $warehouseId => 'from_warehouse_id',
+            ]);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stock) {
+                $this->throwInsufficientStock($errorField);
+            }
+
+            $updated = Stock::query()
+                ->whereKey($stock->id)
+                ->where('quantity', '>=', $quantity)
+                ->decrement('quantity', $quantity);
+
+            if ($updated !== 1) {
+                $this->throwInsufficientStock($errorField);
+            }
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: $warehouseId,
+                toWarehouseId: null,
+                type: 'write_off',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    public function transfer(
+        int     $productId,
+        int     $fromWarehouseId,
+        int     $toWarehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+    ): StockMovement
+    {
+        if ($fromWarehouseId === $toWarehouseId) {
+            throw ValidationException::withMessages([
+                'to_warehouse_id' => [
+                    'The destination warehouse must be different from the source warehouse.',
+                ],
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $productId,
+            $fromWarehouseId,
+            $toWarehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+        ): StockMovement {
+            $this->lockActiveProduct($productId);
+
+            // Склады блокируются в стабильном порядке по ID.
+            $this->lockActiveWarehouses([
+                $fromWarehouseId => 'from_warehouse_id',
+                $toWarehouseId   => 'to_warehouse_id',
+            ]);
+
+            $this->ensureStockExists($productId, $toWarehouseId);
+
+            $stocks = Stock::query()
+                ->where('product_id', $productId)
+                ->whereIn('warehouse_id', [
+                    $fromWarehouseId,
+                    $toWarehouseId,
+                ])
+                ->orderBy('warehouse_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('warehouse_id');
+
+            $sourceStock = $stocks->get($fromWarehouseId);
+            $destinationStock = $stocks->get($toWarehouseId);
+
+            if (!$sourceStock || !$destinationStock) {
+                $this->throwInsufficientStock();
+            }
+
+            $updated = Stock::query()
+                ->whereKey($sourceStock->id)
+                ->where('quantity', '>=', $quantity)
+                ->decrement('quantity', $quantity);
+
+            if ($updated !== 1) {
+                $this->throwInsufficientStock();
+            }
+
+            $destinationStock->increment('quantity', $quantity);
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: $fromWarehouseId,
+                toWarehouseId: $toWarehouseId,
+                type: 'transfer',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    private function lockActiveProduct(int $productId): void
+    {
+        $product = Product::query()
+            ->whereKey($productId)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$product) {
+            throw ValidationException::withMessages([
+                'product_id' => ['The selected product is not active or does not exist.'],
+            ]);
+        }
+    }
+
+    /**
+     * @param array<int, string> $warehouseFields Warehouse ID => validation field.
+     */
+    private function lockActiveWarehouses(array $warehouseFields): void
+    {
+        $warehouses = Warehouse::query()
+            ->whereIn('id', array_keys($warehouseFields))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($warehouseFields as $warehouseId => $field) {
+            $warehouse = $warehouses->get($warehouseId);
+
+            if (!$warehouse || !$warehouse->is_active) {
+                throw ValidationException::withMessages([
+                    $field => ['The selected warehouse is not active or does not exist.'],
+                ]);
+            }
+        }
+    }
+
+    private function ensureStockExists(
+        int $productId,
+        int $warehouseId,
+    ): void
+    {
+        $now = now();
+
+        DB::table('stocks')->insertOrIgnore([
+            'product_id'   => $productId,
+            'warehouse_id' => $warehouseId,
+            'quantity'     => 0,
+            'created_at'   => $now,
+            'updated_at'   => $now,
+        ]);
+    }
+
+    private function createMovement(
+        int     $productId,
+        ?int    $fromWarehouseId,
+        ?int    $toWarehouseId,
+        string  $type,
+        string  $quantity,
+        int     $userId,
+        ?string $reference,
+        ?string $comment,
+    ): StockMovement
+    {
+        return StockMovement::query()->create([
+            'product_id'        => $productId,
+            'from_warehouse_id' => $fromWarehouseId,
+            'to_warehouse_id'   => $toWarehouseId,
+            'type'              => $type,
+            'quantity'          => $quantity,
+            'reference'         => $reference,
+            'comment'           => $comment,
+            'user_id'           => $userId,
+        ]);
+    }
+
+    private function throwInsufficientStock(string $field = 'quantity'): never
+    {
+        throw ValidationException::withMessages([
+            $field => ['Insufficient stock for this operation.'],
+        ]);
+    }
+}

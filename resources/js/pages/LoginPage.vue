@@ -5,6 +5,11 @@ import { computed, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useForm } from '@/composables/useForm';
 import { ApiError } from '@/services/api-errors';
+import Form from '@/components/form/Form.vue';
+import Field from '@/components/form/Field.vue';
+import Input from '@/components/form/Input.vue';
+import Button from '@/components/ui/Button.vue';
+import Alert from '@/components/ui/Alert.vue';
 
 interface LoginForm {
     email: string;
@@ -26,19 +31,18 @@ async function submit(): Promise<void> {
     form.clearErrors();
 
     try {
-        await auth.login(form.data);
+        await auth.login(form.data());
 
         const redirect = router.currentRoute.value.query.redirect;
 
         await router.replace(typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : { name: 'dashboard' });
     } catch (error: unknown) {
-        form.data.password = '';
+        form.password = '';
 
         if (error instanceof ApiError && error.hasValidationErrors) {
             Object.assign(form.errors, error.errors);
             return;
         }
-
         generalError.value = error instanceof ApiError && error.status === undefined ? 'network' : 'credentials';
     }
 }
@@ -51,55 +55,31 @@ async function submit(): Promise<void> {
                 {{ $t('auth.login.title') }}
             </h1>
 
-            <p class="mt-2 text-sm text-gray-500">
+            <p class="mt-2 mb-4 text-sm text-gray-500">
                 {{ $t('auth.login.description') }}
             </p>
 
-            <div v-if="generalError" role="alert" class="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            <Alert v-if="generalError" variant="danger">
                 {{ $t(`auth.login.errors.${generalError}`) }}
-            </div>
+            </Alert>
 
-            <div v-if="sessionCheckFailed" class="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            <Alert v-if="sessionCheckFailed" variant="danger">
                 {{ $t('auth.login.errors.sessionCheck') }}
-            </div>
+            </Alert>
 
-            <form class="mt-8 space-y-5" @submit.prevent="submit">
-                <div>
-                    <label for="email" class="label">
-                        {{ $t('auth.login.email') }}
-                    </label>
+            <Form :form class="mt-4 space-y-5" @submit.prevent="submit">
+                <Field for="email" trans="auth.login.email" required>
+                    <Input v-model="form.email" type="email" autocomplete="username" required />
+                </Field>
 
-                    <input
-                        id="email"
-                        v-model="form.data.email"
-                        type="email"
-                        autocomplete="username"
-                        required
-                        class="input"
-                        :class="'input' + (form.errors.email ? ' input-error' : '')"
-                    />
+                <Field for="password" trans="auth.login.password" required>
+                    <Input v-model="form.password" type="password" autocomplete="current-password" required />
+                </Field>
 
-                    <p v-if="form.errors.email" class="field-error">
-                        {{ form.errors.email[0] }}
-                    </p>
-                </div>
-
-                <div>
-                    <label for="password" class="label">
-                        {{ $t('auth.login.password') }}
-                    </label>
-
-                    <input id="password" v-model="form.data.password" type="password" autocomplete="current-password" required class="input" />
-
-                    <p v-if="form.errors.password" class="field-error">
-                        {{ form.errors.password[0] }}
-                    </p>
-                </div>
-
-                <button type="submit" :disabled="auth.isLoading" class="btn btn-primary w-full">
+                <Button type="submit" :disabled="auth.isLoading" block>
                     {{ auth.isLoading ? $t('common.loading') : $t('auth.login.submit') }}
-                </button>
-            </form>
+                </Button>
+            </Form>
         </div>
     </section>
 </template>
