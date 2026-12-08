@@ -6,15 +6,20 @@ use App\Enums\OrderStatus;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Stock;
-use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Services\Inventory\StockMovementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class OrderService
+readonly class OrderService
 {
+    public function __construct(
+        private StockMovementService $stockMovementService,
+    )
+    {
+    }
+
     public function create(array $data, int $userId): Order
     {
         return DB::transaction(function () use ($data, $userId) {
@@ -31,7 +36,7 @@ class OrderService
 
             $productIds = collect($data['items'])
                 ->pluck('product_id')
-                ->map(fn ($id) => (int) $id)
+                ->map(fn($id) => (int)$id)
                 ->all();
 
             $products = Product::query()
@@ -74,28 +79,6 @@ class OrderService
                 ]);
             }
 
-            $stocks = Stock::query()
-                ->where('warehouse_id', $warehouse->id)
-                ->whereIn('product_id', $productIds)
-                ->orderBy('product_id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('product_id');
-
-            foreach ($data['items'] as $item) {
-                $productId = (int) $item['product_id'];
-                $stock = $stocks->get($productId);
-
-                if (
-                    !$stock ||
-                    bccomp($stock->quantity, (string) $item['quantity'], 4) < 0
-                ) {
-                    throw ValidationException::withMessages([
-                        'items' => "Insufficient stock for product ID {$productId}.",
-                    ]);
-                }
-            }
-
             // DECIMAL(20, 4): maximum 16 integer digits and 4 decimal places.
             $maxAmount = '9999999999999999.9999';
             $orderTotal = '0.0000';
@@ -103,22 +86,22 @@ class OrderService
 
             // Calculate and validate all amounts before modifying inventory.
             foreach ($data['items'] as $item) {
-                $productId = (int) $item['product_id'];
+                $productId = (int)$item['product_id'];
                 $product = $products->get($productId);
-                $quantity = (string) $item['quantity'];
+                $quantity = (string)$item['quantity'];
 
                 $totalPrice = DB::selectOne(
                     'SELECT ROUND(?::numeric * ?::numeric, 4) AS total_price',
                     [$quantity, $product->price]
                 )->total_price;
 
-                if (bccomp((string) $totalPrice, $maxAmount, 4) > 0) {
+                if (bccomp((string)$totalPrice, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([
                         'items' => "The total price for product ID {$productId} exceeds the supported amount.",
                     ]);
                 }
 
-                $orderTotal = bcadd($orderTotal, (string) $totalPrice, 4);
+                $orderTotal = bcadd($orderTotal, (string)$totalPrice, 4);
 
                 if (bccomp($orderTotal, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([
@@ -146,28 +129,23 @@ class OrderService
             ]);
 
             foreach ($orderItems as $item) {
-                $productId = $item['product_id'];
                 $product = $item['product'];
-                $quantity = $item['quantity'];
 
-                $stocks->get($productId)->decrement('quantity', $quantity);
+                $this->stockMovementService->writeOff(
+                    productId: $item['product_id'],
+                    warehouseId: $warehouse->id,
+                    quantity: $item['quantity'],
+                    userId: $userId,
+                    reference: $order->number,
+                    comment: 'Order ' . $order->number,
+                    errorField: 'items',
+                );
 
                 $order->items()->create([
-                    'product_id'  => $productId,
-                    'quantity'    => $quantity,
+                    'product_id'  => $item['product_id'],
+                    'quantity'    => $item['quantity'],
                     'unit_price'  => $product->price,
                     'total_price' => $item['total_price'],
-                ]);
-
-                StockMovement::query()->create([
-                    'product_id'        => $productId,
-                    'from_warehouse_id' => $warehouse->id,
-                    'to_warehouse_id'   => null,
-                    'type'              => 'write_off',
-                    'quantity'          => $quantity,
-                    'reference'         => $order->number,
-                    'comment'           => 'Order ' . $order->number,
-                    'user_id'           => $userId,
                 ]);
             }
 
@@ -214,35 +192,15 @@ class OrderService
                     ->orderBy('product_id')
                     ->get();
 
-                $stocks = Stock::query()
-                    ->where('warehouse_id', $order->warehouse_id)
-                    ->whereIn('product_id', $items->pluck('product_id'))
-                    ->orderBy('product_id')
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy('product_id');
-
                 foreach ($items as $item) {
-                    $stock = $stocks->get($item->product_id);
-
-                    if (!$stock) {
-                        throw new \LogicException(
-                            "Stock record not found for product {$item->product_id}."
-                        );
-                    }
-
-                    $stock->increment('quantity', $item->quantity);
-
-                    StockMovement::query()->create([
-                        'product_id'        => $item->product_id,
-                        'from_warehouse_id' => null,
-                        'to_warehouse_id'   => $order->warehouse_id,
-                        'type'              => 'receipt',
-                        'quantity'          => $item->quantity,
-                        'reference'         => $order->number,
-                        'comment'           => "Cancellation of order {$order->number}",
-                        'user_id'           => $userId,
-                    ]);
+                    $this->stockMovementService->restoreForCancelledOrder(
+                        productId: $item->product_id,
+                        warehouseId: $order->warehouse_id,
+                        quantity: $item->quantity,
+                        userId: $userId,
+                        reference: $order->number,
+                        comment: "Cancellation of order {$order->number}",
+                    );
                 }
             }
 

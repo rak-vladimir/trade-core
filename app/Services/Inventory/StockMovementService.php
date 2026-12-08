@@ -56,7 +56,7 @@ class StockMovementService
         });
     }
 
-    public function writeOff(
+    public function restoreForCancelledOrder(
         int     $productId,
         int     $warehouseId,
         string  $quantity,
@@ -73,6 +73,48 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
+            $this->ensureStockExists($productId, $warehouseId);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $stock->increment('quantity', $quantity);
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: null,
+                toWarehouseId: $warehouseId,
+                type: 'receipt',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    public function writeOff(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+        string  $errorField = 'quantity',
+    ): StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+            $errorField,
+        ): StockMovement {
             $this->lockActiveProduct($productId);
             $this->lockActiveWarehouses([
                 $warehouseId => 'from_warehouse_id',
@@ -85,7 +127,7 @@ class StockMovementService
                 ->first();
 
             if (!$stock) {
-                $this->throwInsufficientStock();
+                $this->throwInsufficientStock($errorField);
             }
 
             $updated = Stock::query()
@@ -94,7 +136,7 @@ class StockMovementService
                 ->decrement('quantity', $quantity);
 
             if ($updated !== 1) {
-                $this->throwInsufficientStock();
+                $this->throwInsufficientStock($errorField);
             }
 
             return $this->createMovement(
@@ -266,10 +308,10 @@ class StockMovementService
         ]);
     }
 
-    private function throwInsufficientStock(): never
+    private function throwInsufficientStock(string $field = 'quantity'): never
     {
         throw ValidationException::withMessages([
-            'quantity' => ['Insufficient stock for this operation.'],
+            $field => ['Insufficient stock for this operation.'],
         ]);
     }
 }

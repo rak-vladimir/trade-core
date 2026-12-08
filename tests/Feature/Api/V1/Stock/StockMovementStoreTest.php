@@ -499,4 +499,50 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stocks', 0);
         $this->assertDatabaseCount('stock_movements', 0);
     }
+
+    public function test_restore_for_cancelled_order_works_with_inactive_product_and_warehouse(): void
+    {
+        $user = $this->authenticate();
+
+        $product = Product::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $warehouse = Warehouse::factory()->create([
+            'is_active' => false,
+        ]);
+
+        Stock::factory()->create([
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '3.0000',
+        ]);
+
+        $movement = app(StockMovementService::class)->restoreForCancelledOrder(
+            productId: $product->id,
+            warehouseId: $warehouse->id,
+            quantity: '2.0000',
+            userId: $user->id,
+            reference: 'ORD-TEST',
+        );
+
+        $this->assertSame('receipt', $movement->type);
+        $this->assertSame('2.0000', $movement->quantity);
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '5.0000',
+        ]);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => null,
+            'to_warehouse_id'   => $warehouse->id,
+            'type'              => 'receipt',
+            'quantity'          => '2.0000',
+            'reference'         => 'ORD-TEST',
+            'user_id'           => $user->id,
+        ]);
+    }
 }
