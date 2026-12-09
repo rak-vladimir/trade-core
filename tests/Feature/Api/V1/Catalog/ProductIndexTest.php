@@ -302,4 +302,38 @@ class ProductIndexTest extends ApiTestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('category_id');
     }
+
+    public function test_authenticated_user_can_sort_products_by_sku(): void
+    {
+        Product::factory()->create([
+            'sku' => 'SKU-B',
+        ]);
+
+        Product::factory()->create([
+            'sku' => 'SKU-A',
+        ]);
+
+        $this->getJson('/api/v1/products?sort=sku&direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.sku', 'SKU-A')
+            ->assertJsonPath('data.1.sku', 'SKU-B');
+    }
+
+    public function test_authenticated_user_can_sort_products_by_price(): void
+    {
+        Product::factory()->create([
+            'sku'   => 'PRICE-100',
+            'price' => '100.0000',
+        ]);
+
+        Product::factory()->create([
+            'sku'   => 'PRICE-50',
+            'price' => '50.0000',
+        ]);
+
+        $this->getJson('/api/v1/products?sort=price&direction=asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.sku', 'PRICE-50')
+            ->assertJsonPath('data.1.sku', 'PRICE-100');
+    }
 }

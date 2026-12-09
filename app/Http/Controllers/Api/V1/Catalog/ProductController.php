@@ -56,7 +56,7 @@ class ProductController extends Controller
 
         $products = IndexQueryService::for($query, $filters)
             ->search('name', 'sku')
-            ->sort(['code', 'name'], 'name', 'asc')
+            ->sort(['name', 'sku', 'price', 'created_at'], 'name', 'asc')
             ->paginate();
 
         return ProductResource::collection($products);
