@@ -173,15 +173,15 @@ onMounted(loadData);
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
                     <Field for="name" trans="fields.name" required>
-                        <Input v-model.trim="form.name" autocomplete="off" required />
+                        <Input v-model.trim="form.name" autocomplete="off" />
                     </Field>
 
                     <Field for="sku" trans="fields.sku" required>
-                        <Input v-model.trim="form.sku" autocomplete="off" required />
+                        <Input v-model.trim="form.sku" autocomplete="off" />
                     </Field>
 
                     <Field for="category_id" trans="fields.category" required>
-                        <Select v-model="form.category_id" :placeholder="$t('fields.category')" required>
+                        <Select v-model="form.category_id" :placeholder="$t('fields.category')">
                             <template #options>
                                 <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
                                     {{ `${'— '.repeat(category.depth)}${category.name}` }}
@@ -191,7 +191,7 @@ onMounted(loadData);
                     </Field>
 
                     <Field for="unit_id" trans="fields.unit" required>
-                        <Select v-model="form.unit_id" :placeholder="$t('fields.unit')" required>
+                        <Select v-model="form.unit_id" :placeholder="$t('fields.unit')">
                             <template #options>
                                 <option v-for="unit in units" :key="unit.id" :value="unit.id">
                                     {{ $t(`units.${unit.code}.name`) }}
@@ -201,7 +201,7 @@ onMounted(loadData);
                     </Field>
 
                     <Field for="currency_id" trans="fields.currency" required>
-                        <Select v-model="form.currency_id" :placeholder="$t('fields.currency')" required>
+                        <Select v-model="form.currency_id" :placeholder="$t('fields.currency')">
                             <template #options>
                                 <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
                                     {{ currency.code }} — {{ currency.name }}
@@ -211,7 +211,7 @@ onMounted(loadData);
                     </Field>
 
                     <Field for="price" trans="fields.price" required>
-                        <Input v-model="form.price" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" required />
+                        <Input v-model="form.price" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" />
                     </Field>
 
                     <Field for="description" trans="fields.description">

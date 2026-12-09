@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InputTypeHTMLAttribute } from 'vue';
+import { computed, InputTypeHTMLAttribute } from 'vue';
 
 import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { FormValue, Size } from '@/types/ui';
@@ -9,14 +9,17 @@ interface Props {
     name?: string;
     type?: InputTypeHTMLAttribute;
     scale?: Size;
+    required?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     type: 'text',
     scale: 'md',
+    required: undefined,
 });
 
-const { id, name, describedBy, invalid } = useFieldAttributes(props);
+const { id, name, describedBy, invalid, required: fieldRequired } = useFieldAttributes(props);
+const required = computed(() => props.required ?? fieldRequired.value);
 
 const model = defineModel<FormValue>({
     set: (value) => String(value ?? ''),
@@ -32,6 +35,7 @@ const model = defineModel<FormValue>({
         :aria-describedby="describedBy"
         :aria-invalid="invalid"
         class="input"
-        :class="`control-${props.scale}`"
+        :class="[`control-${props.scale}`, { 'input-error': invalid }]"
+        :required="required"
     />
 </template>

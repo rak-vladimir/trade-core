@@ -14,6 +14,7 @@ export interface FieldContext {
     describedBy: ComputedRef<string | undefined>;
     invalid: ComputedRef<boolean>;
     error: ComputedRef<string | undefined>;
+    required: ComputedRef<boolean>;
 }
 
 export const FORM_CONTEXT_KEY: InjectionKey<FormContext> = Symbol('form');

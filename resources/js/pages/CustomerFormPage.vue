@@ -130,7 +130,7 @@ onMounted(loadData);
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
                     <Field for="name" trans="fields.name" required>
-                        <Input v-model.trim="form.name" maxlength="255" autocomplete="off" required />
+                        <Input v-model.trim="form.name" maxlength="255" autocomplete="off" />
                     </Field>
 
                     <Field for="email" trans="fields.email">
@@ -150,7 +150,7 @@ onMounted(loadData);
                     </Field>
 
                     <Field for="is_active" trans="fields.status">
-                        <Toggle id="is_active" v-model="form.is_active" type="switch">
+                        <Toggle v-model="form.is_active" type="switch">
                             {{ form.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                         </Toggle>
                     </Field>

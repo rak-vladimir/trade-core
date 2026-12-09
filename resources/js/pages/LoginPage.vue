@@ -35,7 +35,9 @@ async function submit(): Promise<void> {
 
         const redirect = router.currentRoute.value.query.redirect;
 
-        await router.replace(typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : { name: 'dashboard' });
+        await router.replace(
+            typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : { name: 'dashboard' },
+        );
     } catch (error: unknown) {
         form.password = '';
 
@@ -69,11 +71,11 @@ async function submit(): Promise<void> {
 
             <Form :form class="mt-4 space-y-5" @submit.prevent="submit">
                 <Field for="email" trans="auth.login.email" required>
-                    <Input v-model="form.email" type="email" autocomplete="username" required />
+                    <Input v-model="form.email" type="email" autocomplete="username" />
                 </Field>
 
                 <Field for="password" trans="auth.login.password" required>
-                    <Input v-model="form.password" type="password" autocomplete="current-password" required />
+                    <Input v-model="form.password" type="password" autocomplete="current-password" />
                 </Field>
 
                 <Button type="submit" :disabled="auth.isLoading" block>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, useId } from 'vue';
+import { computed, useId } from 'vue';
 
-import { FIELD_CONTEXT_KEY } from './context';
+import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { Size } from '@/types/ui';
 
 type ToggleType = 'check' | 'radio' | 'switch';
@@ -16,31 +16,32 @@ interface Props {
     disabled?: boolean;
     required?: boolean;
 }
+
 const props = withDefaults(defineProps<Props>(), {
     type: 'check',
     scale: 'md',
     disabled: false,
-    required: false,
+    required: undefined,
 });
 
 const model = defineModel<ToggleValue>();
-const field = inject(FIELD_CONTEXT_KEY, null);
 
 const generatedId = useId();
+const { id, name, describedBy, invalid, required: fieldRequired } = useFieldAttributes(props);
+const required = computed(() => props.required ?? fieldRequired.value);
+
 const inputId = computed(() => {
     if (props.id) {
         return props.id;
     }
 
     if (props.type === 'radio') {
-        return `${field?.id.value ?? 'toggle'}-${generatedId}`;
+        return `${id.value ?? 'toggle'}-${generatedId}`;
     }
 
-    return field?.id.value ?? generatedId;
+    return id.value ?? generatedId;
 });
-const inputName = computed(() => props.name ?? field?.name.value);
-const describedBy = computed(() => field?.describedBy.value);
-const invalid = computed(() => field?.invalid.value || undefined);
+
 const checked = computed(() => {
     if (props.type === 'radio') {
         return model.value === props.value;
@@ -65,12 +66,12 @@ function handleChange(event: Event): void {
     <label class="toggle-label" :class="`toggle-label-${props.scale}`">
         <input
             :id="inputId"
-            :name="inputName"
+            :name="name"
             :type="props.type === 'radio' ? 'radio' : 'checkbox'"
             :value="props.type === 'radio' ? props.value : undefined"
             :checked="checked"
             :disabled="props.disabled"
-            :required="props.required"
+            :required="required"
             :aria-invalid="invalid"
             :aria-describedby="describedBy"
             class="toggle peer"

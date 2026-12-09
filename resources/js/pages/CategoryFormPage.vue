@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { ApiError } from '@/services/api-errors';
 import { useForm } from '@/composables/useForm';
 import { getCategories, getCategory } from '@/services/catalog';
 import type { Category, CategoryData } from '@/types/catalog';
@@ -102,7 +103,10 @@ async function loadData(): Promise<void> {
     error.value = '';
 
     try {
-        const [loadedCategories, category] = await Promise.all([getCategories(), isEdit.value ? getCategory(categoryId.value) : Promise.resolve(null)]);
+        const [loadedCategories, category] = await Promise.all([
+            getCategories(),
+            isEdit.value ? getCategory(categoryId.value) : Promise.resolve(null),
+        ]);
 
         categories.value = loadedCategories;
 
@@ -145,8 +149,10 @@ async function submit(): Promise<void> {
         }
 
         await router.push({ name: 'categories' });
-    } catch {
-        error.value = 'saveError';
+    } catch (exception: unknown) {
+        if (!(exception instanceof ApiError && exception.status === 422 && exception.hasValidationErrors)) {
+            error.value = 'saveError';
+        }
     }
 }
 
@@ -177,7 +183,7 @@ onMounted(loadData);
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
                     <Field for="name" trans="fields.name" required>
-                        <Input v-model="form.name" autocomplete="off" required />
+                        <Input v-model="form.name" autocomplete="off" />
                     </Field>
 
                     <Field for="parent_id" trans="fields.parentCategory">
@@ -203,8 +209,8 @@ onMounted(loadData);
                         <Textarea v-model="form.description" :rows="4" />
                     </Field>
 
-                    <Field trans="fields.status">
-                        <Toggle v-model="form.is_active" name="is_active" type="switch">
+                    <Field for="is_active" trans="fields.status">
+                        <Toggle v-model="form.is_active" type="switch">
                             {{ form.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                         </Toggle>
                     </Field>

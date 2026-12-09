@@ -16,10 +16,13 @@ export function useFieldAttributes(props: FieldAttributesOptions) {
     const describedBy = computed(() => field?.describedBy.value);
     const invalid = computed(() => field?.invalid.value || undefined);
 
+    const required = computed(() => field?.required.value ?? false);
+
     return {
         id,
         name,
         describedBy,
         invalid,
+        required,
     };
 }

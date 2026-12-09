@@ -116,11 +116,11 @@ onMounted(loadData);
             <Form v-else :form="form" @submit.prevent="submit">
                 <div class="space-y-5">
                     <Field for="code" trans="fields.code" required>
-                        <Input v-model="form.code" maxlength="255" autocomplete="off" required />
+                        <Input v-model="form.code" maxlength="255" autocomplete="off" />
                     </Field>
 
                     <Field for="name" trans="fields.name" required>
-                        <Input v-model="form.name" maxlength="255" autocomplete="off" required />
+                        <Input v-model="form.name" maxlength="255" autocomplete="off" />
                     </Field>
 
                     <Field for="address" trans="fields.address">

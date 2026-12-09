@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, provide, useId } from 'vue';
+import { computed, inject, provide, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { getError } from './utils';
 import { FIELD_CONTEXT_KEY, FORM_CONTEXT_KEY } from './context';
 
 const { t } = useI18n();
@@ -31,7 +32,7 @@ const hintId = computed(() => `${fieldId.value}-hint`);
 const errorId = computed(() => `${fieldId.value}-error`);
 
 const errorKey = computed(() => props.name ?? props.for);
-const error = computed(() => props.error ?? (errorKey.value ? form?.errors[errorKey.value] : undefined));
+const error = computed(() => props.error ?? (errorKey.value && form ? getError(form.errors, errorKey.value) : undefined));
 const errorMessages = computed(() => {
     if (Array.isArray(error.value)) {
         return error.value;
@@ -39,10 +40,14 @@ const errorMessages = computed(() => {
 
     return error.value ? [error.value] : [];
 });
-
 const errorMessage = computed(() => errorMessages.value[0]);
-
 const invalid = computed(() => errorMessages.value.length > 0);
+
+const errorDismissed = ref(false);
+watch(error, () => {
+    errorDismissed.value = false;
+});
+const showError = computed(() => invalid.value && !errorDismissed.value);
 
 const describedBy = computed(() => {
     const ids: string[] = [];
@@ -64,11 +69,12 @@ provide(FIELD_CONTEXT_KEY, {
     describedBy,
     invalid,
     error: errorMessage,
+    required: computed(() => props.required),
 });
 </script>
 
 <template>
-    <div class="min-w-0">
+    <div class="relative min-w-0">
         <label v-if="label ?? trans" :for="fieldId" class="label">
             {{ label ?? t(trans ?? '') }}
 
@@ -81,10 +87,26 @@ provide(FIELD_CONTEXT_KEY, {
             {{ hint }}
         </p>
 
-        <div v-if="invalid" :id="errorId" class="field-error" role="alert">
-            <p v-for="(message, index) in errorMessages" :key="index">
-                {{ message }}
-            </p>
+        <div
+            v-if="showError"
+            :id="errorId"
+            class="absolute top-full left-0 z-10 mt-1 flex w-max max-w-full items-start gap-2 rounded bg-red-600 px-2 py-1 text-xs text-white shadow"
+            role="alert"
+        >
+            <div>
+                <p v-for="(message, index) in errorMessages" :key="index">
+                    {{ message }}
+                </p>
+            </div>
+
+            <button
+                type="button"
+                class="flex size-5 shrink-0 items-center justify-center text-lg leading-none font-bold hover:text-red-200"
+                aria-label="Close error"
+                @click="errorDismissed = true"
+            >
+                &times;
+            </button>
         </div>
     </div>
 </template>

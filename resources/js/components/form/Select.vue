@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { SelectOption } from './types';
 import type { FormValue, Size } from '@/types/ui';
@@ -12,6 +14,7 @@ interface Props {
     keyKey?: string;
     scale?: Size;
     placeholder?: string;
+    required?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -19,11 +22,13 @@ const props = withDefaults(defineProps<Props>(), {
     valueKey: 'id',
     labelKey: 'name',
     scale: 'md',
+    required: undefined,
 });
 
 const model = defineModel<FormValue>();
 
-const { id, name, describedBy, invalid } = useFieldAttributes(props);
+const { id, name, describedBy, invalid, required: fieldRequired } = useFieldAttributes(props);
+const required = computed(() => props.required ?? fieldRequired.value);
 
 function getOptionProperty(option: SelectOption, property: string): unknown {
     if (typeof option === 'string') {
@@ -69,13 +74,19 @@ function isOptionDisabled(option: SelectOption): boolean {
         :aria-invalid="invalid"
         class="select"
         :class="[`control-${props.scale}`, { 'input-error': invalid }]"
+        :required="required"
     >
         <option v-if="placeholder" :value="null" disabled>
             {{ placeholder }}
         </option>
 
         <slot name="options">
-            <option v-for="option in props.options" :key="getOptionKey(option)" :value="getOptionValue(option)" :disabled="isOptionDisabled(option)">
+            <option
+                v-for="option in props.options"
+                :key="getOptionKey(option)"
+                :value="getOptionValue(option)"
+                :disabled="isOptionDisabled(option)"
+            >
                 {{ getOptionLabel(option) }}
             </option>
         </slot>

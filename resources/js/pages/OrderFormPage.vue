@@ -181,7 +181,7 @@ onMounted(loadData);
                 <div class="space-y-6">
                     <div class="grid gap-5 md:grid-cols-2">
                         <Field for="customer_id" trans="fields.customer" required>
-                            <Select v-model="form.customer_id" :placeholder="$t('fields.customer')" required>
+                            <Select v-model="form.customer_id" :placeholder="$t('fields.customer')">
                                 <template #options>
                                     <option v-for="customer in customers" :key="customer.id" :value="customer.id">
                                         {{ customer.name }}
@@ -191,7 +191,7 @@ onMounted(loadData);
                         </Field>
 
                         <Field for="warehouse_id" trans="fields.warehouse" required>
-                            <Select v-model="form.warehouse_id" :placeholder="$t('fields.warehouse')" required>
+                            <Select v-model="form.warehouse_id" :placeholder="$t('fields.warehouse')">
                                 <template #options>
                                     <option v-for="warehouse in warehouses" :key="warehouse.id" :value="warehouse.id">
                                         {{ warehouse.code }} — {{ warehouse.name }}
@@ -217,14 +217,18 @@ onMounted(loadData);
                             :key="index"
                             class="grid items-end gap-3 rounded-lg border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_150px_auto]"
                         >
-                            <Field :for="`product-${index}`" trans="fields.product" required>
-                                <Select v-model="item.product_id" :placeholder="$t('fields.product')" required>
+                            <Field :for="`items.${index}.product`" trans="fields.product" required>
+                                <Select v-model="item.product_id" :placeholder="$t('fields.product')">
                                     <template #options>
                                         <option
                                             v-for="product in products"
                                             :key="product.id"
                                             :value="product.id"
-                                            :disabled="form.items.some((other, otherIndex) => otherIndex !== index && other.product_id === product.id)"
+                                            :disabled="
+                                                form.items.some(
+                                                    (other, otherIndex) => otherIndex !== index && other.product_id === product.id,
+                                                )
+                                            "
                                         >
                                             {{ product.sku }} — {{ product.name }}
                                         </option>
@@ -232,8 +236,8 @@ onMounted(loadData);
                                 </Select>
                             </Field>
 
-                            <Field :for="`quantity-${index}`" trans="fields.quantity" required>
-                                <Input v-model="item.quantity" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" required />
+                            <Field :for="`items.${index}.quantity`" trans="fields.quantity" required>
+                                <Input v-model="item.quantity" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" />
                             </Field>
 
                             <Button type="button" variant="danger" :disabled="form.items.length === 1" @click="removeItem(index)">
