@@ -197,6 +197,48 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'name'     => 'name',
+        'email'    => 'email address',
+        'password' => 'password',
+        'role'     => 'role',
 
+        'parent_id'   => 'parent category',
+        'category_id' => 'category',
+        'unit_id'     => 'unit of measurement',
+        'currency_id' => 'currency',
+        'sku'         => 'SKU',
+        'description' => 'description',
+        'price'       => 'price',
+
+        'customer_id'        => 'customer',
+        'warehouse_id'       => 'warehouse',
+        'comment'            => 'comment',
+        'items'              => 'order items',
+        'items.*.product_id' => 'product in order',
+        'items.*.quantity'   => 'quantity of product',
+
+        'phone'   => 'phone number',
+        'address' => 'address',
+        'notes'   => 'notes',
+
+        'is_active' => 'activity status',
+        'code'      => 'code',
+
+        'search'    => 'search query',
+        'sort'      => 'sort field',
+        'direction' => 'sort direction',
+        'per_page'  => 'items per page',
+
+        'status'    => 'status',
+        'date_from' => 'start date',
+        'date_to'   => 'end date',
+
+        'type'              => 'movement type',
+        'product_id'        => 'product',
+        'quantity'          => 'quantity',
+        'reference'         => 'reference',
+        'from_warehouse_id' => 'source warehouse',
+        'to_warehouse_id'   => 'destination warehouse',
+    ],
 ];
