@@ -30,7 +30,6 @@ class ProductController extends Controller
         $filters = $request->validated();
 
         $query = Product::query()
-            ->with(['category', 'unit', 'currency'])
             ->when(
                 isset($filters['category_id']),
                 fn($query) => $query->whereIn(
@@ -69,8 +68,6 @@ class ProductController extends Controller
     {
         $product = Product::create($request->validated());
 
-        $product->load(['category', 'unit', 'currency']);
-
         return new ProductResource($product)
             ->response()
             ->setStatusCode(201);
@@ -81,8 +78,6 @@ class ProductController extends Controller
      */
     public function show(Product $product): ProductResource
     {
-        $product->load(['category', 'unit', 'currency']);
-
         return new ProductResource($product);
     }
 
@@ -92,8 +87,6 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, Product $product): ProductResource
     {
         $product->update($request->validated());
-
-        $product->load(['category', 'unit', 'currency']);
 
         return new ProductResource($product);
     }

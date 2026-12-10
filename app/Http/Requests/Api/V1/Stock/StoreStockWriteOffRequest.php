@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Stock;
 
+use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,7 @@ class StoreStockWriteOffRequest extends FormRequest
                 'numeric',
                 'gt:0',
                 'regex:/^\d{1,16}(?:\.\d{1,4})?$/',
+                new QuantityDecimalPlaces($this->input('product_id')),
             ],
             'reference'         => ['nullable', 'string', 'max:255'],
             'comment'           => ['nullable', 'string', 'max:2000'],

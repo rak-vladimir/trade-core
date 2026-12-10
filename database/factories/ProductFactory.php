@@ -22,7 +22,9 @@ class ProductFactory extends Factory
     {
         return [
             'category_id' => Category::factory(),
-            'unit_id'     => Unit::query()->inRandomOrder()->value('id')
+            'unit_id'     => Unit::query()
+                    ->orderByDesc('decimal_places')
+                    ->value('id')
                 ?? throw new \RuntimeException('No units available.'),
             'currency_id' => Currency::query()->inRandomOrder()->value('id')
                 ?? throw new \RuntimeException('No currencies available.'),
@@ -32,5 +34,22 @@ class ProductFactory extends Factory
             'price'       => fake()->randomFloat(4, 1, 100000),
             'is_active'   => true,
         ];
+    }
+
+    public function withUnitDecimalPlaces(int $decimalPlaces): static
+    {
+        $unit = Unit::query()->firstOrCreate(
+            [
+                'decimal_places' => $decimalPlaces,
+                'is_active'      => true,
+            ],
+            [
+                'code' => fake()->unique()->bothify('TST-####'),
+            ],
+        );
+
+        return $this->state([
+            'unit_id' => $unit->id,
+        ]);
     }
 }

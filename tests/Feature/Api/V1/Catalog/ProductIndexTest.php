@@ -336,4 +336,28 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.sku', 'PRICE-50')
             ->assertJsonPath('data.1.sku', 'PRICE-100');
     }
+
+
+    public function test_product_resource_returns_reference_ids_instead_of_nested_resources(): void
+    {
+        $category = Category::factory()->create();
+        $unit = Unit::query()->where('code', 'piece')->firstOrFail();
+        $currency = Currency::query()->where('code', 'KZT')->firstOrFail();
+
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'unit_id'     => $unit->id,
+            'currency_id' => $currency->id,
+        ]);
+
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $product->id)
+            ->assertJsonPath('data.0.category_id', $category->id)
+            ->assertJsonPath('data.0.unit_id', $unit->id)
+            ->assertJsonPath('data.0.currency_id', $currency->id)
+            ->assertJsonMissingPath('data.0.category')
+            ->assertJsonMissingPath('data.0.unit')
+            ->assertJsonMissingPath('data.0.currency');
+    }
 }

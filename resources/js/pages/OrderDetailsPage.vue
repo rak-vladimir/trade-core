@@ -68,6 +68,10 @@ async function performAction(action: 'ship' | 'cancel'): Promise<void> {
         return;
     }
 
+    if (action === 'cancel' && !window.confirm(i18n.global.t('orders.cancelConfirm'))) {
+        return;
+    }
+
     isProcessing.value = true;
     error.value = '';
 

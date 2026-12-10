@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api\V1\Sales;
 
+use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -66,5 +68,32 @@ class StoreOrderRequest extends FormRequest
                 'regex:/^\d{1,16}(?:\.\d{1,4})?$/',
             ],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            foreach ($this->input('items', []) as $index => $item) {
+                if (
+                    !isset($item['product_id'], $item['quantity'])
+                    || $validator->errors()->has("items.{$index}.quantity")
+                ) {
+                    continue;
+                }
+
+                $rule = new QuantityDecimalPlaces($item['product_id']);
+
+                $rule->validate(
+                    "items.{$index}.quantity",
+                    $item['quantity'],
+                    function (string $message) use ($validator, $index): void {
+                        $validator->errors()->add(
+                            "items.{$index}.quantity",
+                            $message,
+                        );
+                    },
+                );
+            }
+        });
     }
 }

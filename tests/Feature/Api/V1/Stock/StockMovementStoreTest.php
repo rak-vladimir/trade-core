@@ -545,4 +545,61 @@ class StockMovementStoreTest extends ApiTestCase
             'user_id'           => $user->id,
         ]);
     }
+
+    public function test_stock_movement_quantity_precision_depends_on_product_unit(): void
+    {
+        $cases = [
+            0 => ['valid' => '1.0000', 'invalid' => '1.1'],
+            2 => ['valid' => '1.2500', 'invalid' => '1.251'],
+            3 => ['valid' => '1.2340', 'invalid' => '1.2341'],
+            4 => ['valid' => '1.2345', 'invalid' => '1.23456'],
+        ];
+
+        foreach ($cases as $decimalPlaces => $quantities) {
+            foreach (['receipt', 'write_off', 'transfer'] as $operation) {
+                $product = Product::factory()
+                    ->withUnitDecimalPlaces($decimalPlaces)
+                    ->create();
+
+                $source = Warehouse::factory()->create();
+                $destination = Warehouse::factory()->create();
+
+                Stock::factory()->create([
+                    'product_id'   => $product->id,
+                    'warehouse_id' => $source->id,
+                    'quantity'     => '100.0000',
+                ]);
+
+                $payload = [
+                    'product_id' => $product->id,
+                    'quantity'   => $quantities['valid'],
+                ];
+
+                $url = match ($operation) {
+                    'receipt' => '/api/v1/stock-movements/receipts',
+                    'write_off' => '/api/v1/stock-movements/write-offs',
+                    'transfer' => '/api/v1/stock-movements/transfers',
+                };
+
+                if ($operation === 'receipt') {
+                    $payload['to_warehouse_id'] = $destination->id;
+                } else {
+                    $payload['from_warehouse_id'] = $source->id;
+                }
+
+                if ($operation === 'transfer') {
+                    $payload['to_warehouse_id'] = $destination->id;
+                }
+
+                $this->postJson($url, $payload)
+                    ->assertCreated();
+
+                $payload['quantity'] = $quantities['invalid'];
+
+                $this->postJson($url, $payload)
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors('quantity');
+            }
+        }
+    }
 }

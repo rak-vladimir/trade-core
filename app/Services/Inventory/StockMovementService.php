@@ -311,7 +311,7 @@ class StockMovementService
     private function throwInsufficientStock(string $field = 'quantity'): never
     {
         throw ValidationException::withMessages([
-            $field => ['Insufficient stock for this operation.'],
+            $field => [__('validation.insufficient_stock')],
         ]);
     }
 }

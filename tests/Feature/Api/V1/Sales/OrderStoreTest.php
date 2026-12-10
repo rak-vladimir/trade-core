@@ -536,9 +536,11 @@ class OrderStoreTest extends ApiTestCase
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
-        $product = Product::factory()->create([
-            'price' => '100.0000',
-        ]);
+        $product = Product::factory()
+            ->withUnitDecimalPlaces(4)
+            ->create([
+                'price' => '100.0000',
+            ]);
 
         Stock::factory()->create([
             'warehouse_id' => $warehouse->id,
@@ -569,5 +571,50 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('order_items', 1);
         $this->assertDatabaseCount('stock_movements', 1);
+    }
+
+    public function test_order_quantity_precision_depends_on_product_unit(): void
+    {
+        $customer = Customer::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $cases = [
+            0 => ['valid' => '1.0000', 'invalid' => '1.1'],
+            2 => ['valid' => '1.2500', 'invalid' => '1.251'],
+            3 => ['valid' => '1.2340', 'invalid' => '1.2341'],
+            4 => ['valid' => '1.2345', 'invalid' => '1.23456'],
+        ];
+
+        foreach ($cases as $decimalPlaces => $quantities) {
+            $product = Product::factory()
+                ->withUnitDecimalPlaces($decimalPlaces)
+                ->create();
+
+            Stock::factory()->create([
+                'warehouse_id' => $warehouse->id,
+                'product_id'   => $product->id,
+                'quantity'     => '100.0000',
+            ]);
+
+            $payload = [
+                'customer_id'  => $customer->id,
+                'warehouse_id' => $warehouse->id,
+                'items'        => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity'   => $quantities['valid'],
+                    ],
+                ],
+            ];
+
+            $this->postJson('/api/v1/orders', $payload)
+                ->assertCreated();
+
+            $payload['items'][0]['quantity'] = $quantities['invalid'];
+
+            $this->postJson('/api/v1/orders', $payload)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('items.0.quantity');
+        }
     }
 }

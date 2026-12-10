@@ -169,6 +169,9 @@ return [
     'ulid'                   => 'The :attribute field must be a valid ULID.',
     'uuid'                   => 'The :attribute field must be a valid UUID.',
 
+    'insufficient_stock'      => 'Insufficient stock for this operation.',
+    'quantity_decimal_places' => 'The quantity may not have more than :decimal_places decimal places.',
+
     /*
     |--------------------------------------------------------------------------
     | Custom Validation Language Lines

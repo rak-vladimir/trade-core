@@ -50,9 +50,9 @@ class ProductCrudTest extends ApiTestCase
             ->assertJsonPath('data.sku', $data['sku'])
             ->assertJsonPath('data.name', $data['name'])
             ->assertJsonPath('data.price', '125.5000')
-            ->assertJsonPath('data.category.id', $data['category_id'])
-            ->assertJsonPath('data.unit.id', $data['unit_id'])
-            ->assertJsonPath('data.currency.id', $data['currency_id']);
+            ->assertJsonPath('data.category_id', $data['category_id'])
+            ->assertJsonPath('data.unit_id', $data['unit_id'])
+            ->assertJsonPath('data.currency_id', $data['currency_id']);
 
         $this->assertDatabaseHas('products', [
             'sku'  => $data['sku'],
@@ -115,11 +115,14 @@ class ProductCrudTest extends ApiTestCase
             ->assertOk()
             ->assertJsonPath('data.id', $product->id)
             ->assertJsonPath('data.sku', $product->sku)
+            ->assertJsonPath('data.category_id', $product->category_id)
+            ->assertJsonPath('data.unit_id', $product->unit_id)
+            ->assertJsonPath('data.currency_id', $product->currency_id)
             ->assertJsonStructure([
                 'data' => [
-                    'category',
-                    'unit',
-                    'currency',
+                    'category_id',
+                    'unit_id',
+                    'currency_id',
                 ],
             ]);
     }

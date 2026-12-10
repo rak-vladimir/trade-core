@@ -31,19 +31,9 @@ export interface Product {
     description: string | null;
     price: string;
     is_active: boolean;
-    category: Category;
-    unit: {
-        id: number;
-        code: string;
-        decimal_places: number;
-    };
-    currency: {
-        id: number;
-        code: string;
-        name: string;
-        symbol: string;
-        decimal_places: number;
-    };
+    category_id: number;
+    unit_id: number;
+    currency_id: number;
     created_at: string;
 }
 

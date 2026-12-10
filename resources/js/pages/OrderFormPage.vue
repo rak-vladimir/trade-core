@@ -2,6 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { useCatalogStore } from '@/stores/catalog';
+import { getQuantityStep } from '@/utils/quantity';
+
 import { useForm } from '@/composables/useForm';
 import { getProducts } from '@/services/catalog';
 import { getCustomers } from '@/services/sales';
@@ -21,6 +24,7 @@ import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 
 interface OrderItemData {
+    key: number;
     product_id: number | null;
     quantity: string;
 }
@@ -33,29 +37,49 @@ interface OrderFormData {
 }
 
 const router = useRouter();
+const catalog = useCatalogStore();
 
 const isLoading = ref(true);
-const isReady = ref(false);
-const error = ref('');
+const error = ref<'loadError' | 'saveError' | null>(null);
 
 const customers = ref<Customer[]>([]);
 const warehouses = ref<Warehouse[]>([]);
 const products = ref<Product[]>([]);
 
+let nextItemKey = 0;
+
+function createOrderItem(): OrderItemData {
+    return {
+        key: nextItemKey++,
+        product_id: null,
+        quantity: '1',
+    };
+}
+
 const form = useForm<OrderFormData>({
     customer_id: null,
     warehouse_id: null,
     comment: '',
-    items: [{ product_id: null, quantity: '1' }],
+    items: [createOrderItem()],
 });
 
 const selectedProducts = computed(() => form.items.map((item) => products.value.find((product) => product.id === item.product_id) ?? null));
 
-const currencyIds = computed(() => [
-    ...new Set(selectedProducts.value.filter((product): product is Product => product !== null).map((product) => product.currency.id)),
-]);
+const quantitySteps = computed(() =>
+    selectedProducts.value.map((product) => {
+        const decimalPlaces = product ? (catalog.unitsById.get(product.unit_id)?.decimal_places ?? 0) : 0;
 
-const hasMixedCurrencies = computed(() => currencyIds.value.length > 1);
+        return getQuantityStep(decimalPlaces);
+    }),
+);
+
+const hasMixedCurrencies = computed(() => {
+    const currencyIds = selectedProducts.value
+        .filter((product): product is Product => product !== null)
+        .map((product) => product.currency_id);
+
+    return new Set(currencyIds).size > 1;
+});
 
 const totalAmount = computed(() =>
     form.items.reduce((total, item, index) => {
@@ -78,7 +102,7 @@ const totalAmount = computed(() =>
 const currency = computed(() => {
     const product = selectedProducts.value.find((item) => item !== null);
 
-    return product?.currency ?? null;
+    return product ? (catalog.currenciesById.get(product.currency_id) ?? null) : null;
 });
 
 function formatAmount(amount: number): string {
@@ -92,10 +116,7 @@ function formatAmount(amount: number): string {
 }
 
 function addItem(): void {
-    form.items.push({
-        product_id: null,
-        quantity: '1',
-    });
+    form.items.push(createOrderItem());
 }
 
 function removeItem(index: number): void {
@@ -107,20 +128,19 @@ function removeItem(index: number): void {
 
 async function loadData(): Promise<void> {
     isLoading.value = true;
-    error.value = '';
+    error.value = null;
 
     try {
         const [customersResponse, warehousesResponse, productsResponse] = await Promise.all([
             getCustomers({ is_active: 1, per_page: 100 }),
             getWarehouses({ is_active: 1, per_page: 100 }),
             getProducts({ is_active: 1, per_page: 100 }),
+            catalog.load(),
         ]);
 
         customers.value = customersResponse.data;
         warehouses.value = warehousesResponse.data;
         products.value = productsResponse.data;
-
-        isReady.value = true;
     } catch {
         error.value = 'loadError';
     } finally {
@@ -129,11 +149,11 @@ async function loadData(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-    if (!isReady.value || form.processing || hasMixedCurrencies.value) {
+    if (isLoading.value || error.value === 'loadError' || form.processing || hasMixedCurrencies.value) {
         return;
     }
 
-    error.value = '';
+    error.value = null;
 
     form.transform((data) => ({
         ...data,
@@ -214,7 +234,7 @@ onMounted(loadData);
 
                         <div
                             v-for="(item, index) in form.items"
-                            :key="index"
+                            :key="item.key"
                             class="grid items-end gap-3 rounded-lg border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_150px_auto]"
                         >
                             <Field :for="`items.${index}.product`" trans="fields.product" required>
@@ -237,7 +257,13 @@ onMounted(loadData);
                             </Field>
 
                             <Field :for="`items.${index}.quantity`" trans="fields.quantity" required>
-                                <Input v-model="item.quantity" type="number" min="0.0001" max="9999999999999999.9999" step="0.0001" />
+                                <Input
+                                    v-model="item.quantity"
+                                    type="number"
+                                    :min="quantitySteps[index]"
+                                    max="9999999999999999.9999"
+                                    :step="quantitySteps[index]"
+                                />
                             </Field>
 
                             <Button type="button" variant="danger" :disabled="form.items.length === 1" @click="removeItem(index)">
@@ -250,19 +276,22 @@ onMounted(loadData);
                             </p>
                         </div>
 
-                        <p v-if="form.errors['items']" role="alert" class="text-sm text-red-600">
-                            {{ form.errors['items'] }}
-                        </p>
+                        <ul v-if="form.errors['items']" role="alert" class="text-sm text-red-600">
+                            <li v-for="(item, index) in form.errors['items']" :key="index">
+                                {{ item }}
+                            </li>
+                        </ul>
 
                         <Alert v-if="hasMixedCurrencies" variant="danger">
                             {{ $t('orders.mixedCurrenciesError') }}
                         </Alert>
 
-                        <div class="flex justify-end border-t border-gray-200 pt-4">
+                        <div v-if="!hasMixedCurrencies" class="flex justify-end border-t border-gray-200 pt-4">
                             <div class="text-right">
                                 <p class="text-sm text-gray-500">
                                     {{ $t('fields.totalAmount') }}
                                 </p>
+
                                 <p class="text-xl font-semibold">
                                     {{ formatAmount(totalAmount) }}
                                 </p>
@@ -286,7 +315,7 @@ onMounted(loadData);
                         <Button
                             type="submit"
                             :loading="form.processing"
-                            :disabled="!isReady || form.processing || hasMixedCurrencies || form.items.some((item) => !item.product_id)"
+                            :disabled="form.processing || hasMixedCurrencies || form.items.some((item) => !item.product_id)"
                         >
                             {{ $t('orders.create') }}
                         </Button>

@@ -25,23 +25,9 @@ class ProductResource extends JsonResource
             'price'       => $this->price,
             'is_active'   => $this->is_active,
 
-            'category' => CategoryResource::make(
-                $this->whenLoaded('category'),
-            ),
-
-            'unit' => $this->whenLoaded('unit', fn() => [
-                'id'             => $this->unit->id,
-                'code'           => $this->unit->code,
-                'decimal_places' => $this->unit->decimal_places,
-            ]),
-
-            'currency' => $this->whenLoaded('currency', fn() => [
-                'id'             => $this->currency->id,
-                'code'           => $this->currency->code,
-                'name'           => $this->currency->name,
-                'symbol'         => $this->currency->symbol,
-                'decimal_places' => $this->currency->decimal_places,
-            ]),
+            'category_id' => $this->category_id,
+            'unit_id'     => $this->unit_id,
+            'currency_id' => $this->currency_id,
 
             'created_at' => $this->created_at,
         ];

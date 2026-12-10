@@ -212,6 +212,7 @@
         "ship": "Ship order",
         "cancel": "Cancel order",
         "notFound": "Order not found",
-        "actionError": "Unable to perform the order operation"
+        "actionError": "Unable to perform the order operation",
+        "cancelConfirm": "Are you sure you want to cancel this order? The reserved stock will be restored."
     }
 }

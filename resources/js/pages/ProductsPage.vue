@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 
-import type { FilterParams } from '@/composables/useFilter';
-import { useFilter } from '@/composables/useFilter';
-import { getCategories, getProducts } from '@/services/catalog';
+import { FilterParams, useFilter } from '@/composables/useFilter';
+import { getProducts } from '@/services/catalog';
+import { useCatalogStore } from '@/stores/catalog';
 import type { Category, Product } from '@/types/catalog';
+
 import i18n from '@/i18n';
 import Input from '@/components/form/Input.vue';
 import Field from '@/components/form/Field.vue';
@@ -27,7 +28,8 @@ interface CategoryOption {
 let requestId = 0;
 
 const products = ref<Product[]>([]);
-const categories = ref<Category[]>([]);
+
+const catalog = useCatalogStore();
 
 const isLoading = ref(false);
 const error = ref('');
@@ -64,7 +66,7 @@ const categoryOptions = computed(() => {
         }
     }
 
-    append(categories.value);
+    append(catalog.categories);
 
     return result;
 });
@@ -97,18 +99,20 @@ async function loadProducts(params: FilterParams): Promise<void> {
 
 async function loadCategories(): Promise<void> {
     try {
-        categories.value = await getCategories({ is_active: true });
+        await catalog.load();
     } catch {
         categoriesError.value = 'categoriesLoadError';
     }
 }
 
 function formatPrice(product: Product): string {
+    const currency = catalog.currenciesById.get(product.currency_id);
+
     const amount = new Intl.NumberFormat(i18n.global.locale.value, {
-        maximumFractionDigits: product.currency.decimal_places,
+        maximumFractionDigits: currency?.decimal_places ?? 2,
     }).format(Number(product.price));
 
-    return `${amount} ${product.currency.symbol}`;
+    return currency ? `${amount} ${currency.symbol}` : amount;
 }
 
 onMounted(loadCategories);
@@ -210,7 +214,7 @@ onMounted(loadCategories);
                             </td>
 
                             <td class="px-6 py-4 text-gray-600">
-                                {{ product.category?.name ?? '—' }}
+                                {{ catalog.categoriesById.get(product.category_id)?.name ?? '—' }}
                             </td>
 
                             <td class="px-6 py-4 whitespace-nowrap">

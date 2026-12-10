@@ -3,8 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useForm } from '@/composables/useForm';
-import { getCategories, getCurrencies, getProduct, getUnits } from '@/services/catalog';
-import type { Category, Currency, Product, Unit } from '@/types/catalog';
+import { getProduct } from '@/services/catalog';
+import { useCatalogStore } from '@/stores/catalog';
+
+import type { Category, Product } from '@/types/catalog';
 
 import Field from '@/components/form/Field.vue';
 import Form from '@/components/form/Form.vue';
@@ -35,6 +37,7 @@ interface CategoryOption {
 
 const route = useRoute();
 const router = useRouter();
+const catalog = useCatalogStore();
 
 const productId = computed(() => Number(route.params.id));
 const isEdit = computed(() => route.name === 'products.edit');
@@ -42,10 +45,6 @@ const isEdit = computed(() => route.name === 'products.edit');
 const isLoading = ref(true);
 const isReady = ref(false);
 const error = ref('');
-
-const categories = ref<Category[]>([]);
-const units = ref<Unit[]>([]);
-const currencies = ref<Currency[]>([]);
 
 const form = useForm<ProductFormData>({
     category_id: null,
@@ -73,16 +72,16 @@ const categoryOptions = computed<CategoryOption[]>(() => {
         }
     }
 
-    append(categories.value);
+    append(catalog.categories);
 
     return result;
 });
 
 function fillForm(product: Product): void {
     Object.assign(form, {
-        category_id: product.category.id,
-        unit_id: product.unit.id,
-        currency_id: product.currency.id,
+        category_id: product.category_id,
+        unit_id: product.unit_id,
+        currency_id: product.currency_id,
         sku: product.sku,
         name: product.name,
         description: product.description ?? '',
@@ -98,16 +97,7 @@ async function loadData(): Promise<void> {
     error.value = '';
 
     try {
-        const [loadedCategories, loadedUnits, loadedCurrencies, product] = await Promise.all([
-            getCategories(),
-            getUnits(),
-            getCurrencies(),
-            isEdit.value ? getProduct(productId.value) : Promise.resolve(null),
-        ]);
-
-        categories.value = loadedCategories;
-        units.value = loadedUnits;
-        currencies.value = loadedCurrencies;
+        const [, product] = await Promise.all([catalog.load(), isEdit.value ? getProduct(productId.value) : Promise.resolve(null)]);
 
         if (product) {
             fillForm(product);
@@ -193,7 +183,7 @@ onMounted(loadData);
                     <Field for="unit_id" trans="fields.unit" required>
                         <Select v-model="form.unit_id" :placeholder="$t('fields.unit')">
                             <template #options>
-                                <option v-for="unit in units" :key="unit.id" :value="unit.id">
+                                <option v-for="unit in catalog.units" :key="unit.id" :value="unit.id">
                                     {{ $t(`units.${unit.code}.name`) }}
                                 </option>
                             </template>
@@ -203,7 +193,7 @@ onMounted(loadData);
                     <Field for="currency_id" trans="fields.currency" required>
                         <Select v-model="form.currency_id" :placeholder="$t('fields.currency')">
                             <template #options>
-                                <option v-for="currency in currencies" :key="currency.id" :value="currency.id">
+                                <option v-for="currency in catalog.currencies" :key="currency.id" :value="currency.id">
                                     {{ currency.code }} — {{ currency.name }}
                                 </option>
                             </template>
