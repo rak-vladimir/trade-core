@@ -22,3 +22,10 @@ storage/framework/views/*
 
 .DS_Store
 Thumbs.db
+
+# AI coding assistants
+.claude
+.junie
+.mcp.json
+boost.json
+CLAUDE.md
