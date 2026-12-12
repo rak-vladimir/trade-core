@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -28,30 +29,23 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            $this->lockActiveProduct($productId);
+            $product = $this->lockActiveProduct($productId);
+
+            $this->validatePositiveQuantity($quantity);
+
+            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
+
             $this->lockActiveWarehouses([
                 $warehouseId => 'to_warehouse_id',
             ]);
 
-            $this->ensureStockExists($productId, $warehouseId);
-
-            $stock = Stock::query()
-                ->where('product_id', $productId)
-                ->where('warehouse_id', $warehouseId)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $stock->increment('quantity', $quantity);
-
-            return $this->createMovement(
-                productId: $productId,
-                fromWarehouseId: null,
-                toWarehouseId: $warehouseId,
-                type: 'receipt',
-                quantity: $quantity,
-                userId: $userId,
-                reference: $reference,
-                comment: $comment,
+            return $this->increaseStockAndCreateMovement(
+                $productId,
+                $warehouseId,
+                $quantity,
+                $userId,
+                $reference,
+                $comment,
             );
         });
     }
@@ -73,25 +67,20 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            $this->ensureStockExists($productId, $warehouseId);
-
-            $stock = Stock::query()
-                ->where('product_id', $productId)
-                ->where('warehouse_id', $warehouseId)
+            Product::query()
+                ->whereKey($productId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $stock->increment('quantity', $quantity);
+            $this->validatePositiveQuantity($quantity);
 
-            return $this->createMovement(
-                productId: $productId,
-                fromWarehouseId: null,
-                toWarehouseId: $warehouseId,
-                type: 'receipt',
-                quantity: $quantity,
-                userId: $userId,
-                reference: $reference,
-                comment: $comment,
+            return $this->increaseStockAndCreateMovement(
+                $productId,
+                $warehouseId,
+                $quantity,
+                $userId,
+                $reference,
+                $comment,
             );
         });
     }
@@ -115,7 +104,12 @@ class StockMovementService
             $comment,
             $errorField,
         ): StockMovement {
-            $this->lockActiveProduct($productId);
+            $product = $this->lockActiveProduct($productId);
+
+            $this->validatePositiveQuantity($quantity, $errorField);
+
+            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
+
             $this->lockActiveWarehouses([
                 $warehouseId => 'from_warehouse_id',
             ]);
@@ -179,7 +173,11 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            $this->lockActiveProduct($productId);
+            $product = $this->lockActiveProduct($productId);
+
+            $this->validatePositiveQuantity($quantity);
+
+            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
 
             // Склады блокируются в стабильном порядке по ID.
             $this->lockActiveWarehouses([
@@ -231,9 +229,10 @@ class StockMovementService
         });
     }
 
-    private function lockActiveProduct(int $productId): void
+    private function lockActiveProduct(int $productId): Product
     {
         $product = Product::query()
+            ->with('unit:id,decimal_places')
             ->whereKey($productId)
             ->where('is_active', true)
             ->lockForUpdate()
@@ -241,9 +240,13 @@ class StockMovementService
 
         if (!$product) {
             throw ValidationException::withMessages([
-                'product_id' => ['The selected product is not active or does not exist.'],
+                'product_id' => [
+                    'The selected product is not active or does not exist.',
+                ],
             ]);
         }
+
+        return $product;
     }
 
     /**
@@ -263,7 +266,9 @@ class StockMovementService
 
             if (!$warehouse || !$warehouse->is_active) {
                 throw ValidationException::withMessages([
-                    $field => ['The selected warehouse is not active or does not exist.'],
+                    $field => [
+                        'The selected warehouse is not active or does not exist.',
+                    ],
                 ]);
             }
         }
@@ -313,5 +318,54 @@ class StockMovementService
         throw ValidationException::withMessages([
             $field => [__('validation.insufficient_stock')],
         ]);
+    }
+
+    private function increaseStockAndCreateMovement(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference,
+        ?string $comment,
+    ): StockMovement
+    {
+        $this->ensureStockExists($productId, $warehouseId);
+
+        $stock = Stock::query()
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $stock->increment('quantity', $quantity);
+
+        return $this->createMovement(
+            productId: $productId,
+            fromWarehouseId: null,
+            toWarehouseId: $warehouseId,
+            type: 'receipt',
+            quantity: $quantity,
+            userId: $userId,
+            reference: $reference,
+            comment: $comment,
+        );
+    }
+
+    private function validatePositiveQuantity(string $quantity, string $field = 'quantity'): void
+    {
+        if (preg_match('/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/', $quantity) !== 1) {
+            throw ValidationException::withMessages([
+                $field => [__('validation.numeric', ['attribute' => $field])],
+            ]);
+        }
+
+        if (bccomp($quantity, '0', 4) <= 0) {
+            throw ValidationException::withMessages([
+                $field => [__('validation.gt.numeric', [
+                    'attribute' => $field,
+                    'value' => 0,
+                ])],
+            ]);
+        }
     }
 }

@@ -24,7 +24,7 @@ class StockIndexTest extends ApiTestCase
         ]);
     }
 
-    public function test_guest_cannot_list_stocks(): void
+    public function test_rejects_unauthenticated_stock_listing(): void
     {
         $this->unauthenticate();
 
@@ -32,7 +32,7 @@ class StockIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_list_stocks(): void
+    public function test_returns_stocks(): void
     {
         $stock = Stock::factory()->create();
 
@@ -44,7 +44,7 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.quantity', $stock->quantity);
     }
 
-    public function test_stocks_can_be_filtered_by_warehouse(): void
+    public function test_filters_stocks_by_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -60,7 +60,7 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $stock->id);
     }
 
-    public function test_stocks_can_be_filtered_by_product(): void
+    public function test_filters_stocks_by_product(): void
     {
         $product = Product::factory()->create();
 
@@ -76,7 +76,7 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $stock->id);
     }
 
-    public function test_stocks_can_be_searched_by_product_name(): void
+    public function test_searches_stocks_by_product_name(): void
     {
         $product = Product::factory()->create([
             'name' => 'Wireless Keyboard',
@@ -94,7 +94,7 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $stock->id);
     }
 
-    public function test_stocks_can_be_searched_by_product_sku(): void
+    public function test_searches_stocks_by_product_sku(): void
     {
         $product = Product::factory()->create([
             'sku' => 'KEYBOARD-001',
@@ -112,7 +112,7 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $stock->id);
     }
 
-    public function test_stocks_can_be_sorted_by_quantity(): void
+    public function test_sorts_stocks_by_quantity(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -132,13 +132,13 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.1.id', $highStock->id);
     }
 
-    public function test_invalid_filters_return_validation_error(): void
+    public function test_rejects_invalid_stock_filters(): void
     {
         $this->getJson('/api/v1/stocks?warehouse_id=999999')
             ->assertUnprocessable();
     }
 
-    public function test_stocks_are_paginated(): void
+    public function test_paginates_stocks(): void
     {
         Stock::factory()->count(3)->create();
 

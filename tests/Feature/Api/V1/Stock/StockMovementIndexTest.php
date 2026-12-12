@@ -24,7 +24,7 @@ class StockMovementIndexTest extends ApiTestCase
         ]);
     }
 
-    public function test_guest_cannot_list_stock_movements(): void
+    public function test_rejects_unauthenticated_stock_movement_listing(): void
     {
         $this->unauthenticate();
 
@@ -32,7 +32,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_list_stock_movements(): void
+    public function test_returns_stock_movements(): void
     {
         $movement = StockMovement::factory()->create([
             'type' => 'receipt',
@@ -45,7 +45,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.product.id', $movement->product_id);
     }
 
-    public function test_movements_can_be_filtered_by_type(): void
+    public function test_filters_stock_movements_by_type(): void
     {
         $receipt = StockMovement::factory()->receipt()->create();
 
@@ -58,7 +58,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $receipt->id);
     }
 
-    public function test_movements_can_be_filtered_by_product(): void
+    public function test_filters_stock_movements_by_product(): void
     {
         $product = Product::factory()->create();
 
@@ -74,7 +74,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $movement->id);
     }
 
-    public function test_movements_can_be_filtered_by_warehouse(): void
+    public function test_filters_stock_movements_by_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -93,7 +93,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $movement->id);
     }
 
-    public function test_movements_can_be_filtered_by_date_from(): void
+    public function test_filters_stock_movements_by_start_date(): void
     {
         $olderMovement = StockMovement::factory()->create([
             'created_at' => now()->subDays(3),
@@ -109,7 +109,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $newerMovement->id);
     }
 
-    public function test_movements_can_be_filtered_by_date_to(): void
+    public function test_filters_stock_movements_by_end_date(): void
     {
         $olderMovement = StockMovement::factory()->create([
             'created_at' => now()->subDays(3),
@@ -125,7 +125,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $olderMovement->id);
     }
 
-    public function test_movements_can_be_filtered_by_date_range(): void
+    public function test_filters_stock_movements_by_date_range(): void
     {
         StockMovement::factory()->create([
             'created_at' => now()->subDays(5),
@@ -150,7 +150,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $movement->id);
     }
 
-    public function test_movements_can_be_filtered_by_warehouse_for_transfers(): void
+    public function test_filters_transfers_by_source_and_destination_warehouse(): void
     {
         $fromWarehouse = Warehouse::factory()->create();
         $toWarehouse = Warehouse::factory()->create();
@@ -173,7 +173,7 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $movement->id);
     }
 
-    public function test_invalid_date_range_returns_validation_error(): void
+    public function test_rejects_invalid_stock_movement_date_range(): void
     {
         $this->getJson('/api/v1/stock-movements?' . http_build_query([
                 'date_from' => now()->toDateString(),
@@ -183,13 +183,13 @@ class StockMovementIndexTest extends ApiTestCase
             ->assertJsonValidationErrors('date_to');
     }
 
-    public function test_invalid_filters_return_validation_error(): void
+    public function test_rejects_invalid_stock_movement_filters(): void
     {
         $this->getJson('/api/v1/stock-movements?type=invalid')
             ->assertUnprocessable();
     }
 
-    public function test_movements_are_paginated(): void
+    public function test_paginates_stock_movements(): void
     {
         StockMovement::factory()->count(3)->create();
 

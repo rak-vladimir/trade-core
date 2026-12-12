@@ -20,10 +20,10 @@ class ProductStockBalanceController extends Controller
             ->orderBy('warehouse_id')
             ->get();
 
-        $totalQuantity = \DB::table('stocks')
-            ->where('product_id', $product->id)
-            ->selectRaw('COALESCE(SUM(quantity), 0.0000)::text AS total_quantity')
-            ->value('total_quantity');
+        $totalQuantity = $stocks->reduce(
+            fn(string $total, Stock $stock): string => bcadd($total, $stock->quantity, 4),
+            '0.0000',
+        );
 
         return new ProductStockBalanceResource([
             'product_id'     => $product->id,

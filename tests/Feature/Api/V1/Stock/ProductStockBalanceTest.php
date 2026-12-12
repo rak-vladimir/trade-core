@@ -24,7 +24,7 @@ class ProductStockBalanceTest extends ApiTestCase
         ]);
     }
 
-    public function test_product_stock_balance_returns_total_and_warehouse_breakdown(): void
+    public function test_returns_product_stock_balance_with_warehouse_breakdown(): void
     {
         $product = Product::factory()->create();
 
@@ -62,7 +62,7 @@ class ProductStockBalanceTest extends ApiTestCase
             ]);
     }
 
-    public function test_product_without_stock_returns_zero_balance(): void
+    public function test_returns_zero_balance_for_product_without_stock(): void
     {
         $product = Product::factory()->create();
 
@@ -73,7 +73,7 @@ class ProductStockBalanceTest extends ApiTestCase
             ->assertJsonCount(0, 'data.warehouses');
     }
 
-    public function test_guest_cannot_view_product_stock_balance(): void
+    public function test_rejects_unauthenticated_product_stock_balance_view(): void
     {
         $this->unauthenticate();
 
@@ -83,7 +83,7 @@ class ProductStockBalanceTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_nonexistent_product_returns_not_found(): void
+    public function test_returns_not_found_for_nonexistent_product(): void
     {
         $this->getJson('/api/v1/products/999999/stock-balance')
             ->assertNotFound();

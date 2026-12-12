@@ -26,7 +26,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_receipt_increases_stock_and_creates_movement(): void
+    public function test_receives_stock_and_creates_movement(): void
     {
         $user = $this->authenticate();
         $product = Product::factory()->create();
@@ -63,7 +63,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_receipt_creates_stock_if_it_does_not_exist(): void
+    public function test_creates_stock_record_when_receiving_stock_for_the_first_time(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -82,7 +82,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_write_off_decreases_stock_and_creates_movement(): void
+    public function test_writes_off_stock_and_creates_movement(): void
     {
         $user = $this->authenticate();
         $product = Product::factory()->create();
@@ -118,7 +118,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_write_off_is_rejected_when_stock_is_insufficient(): void
+    public function test_rejects_stock_write_off_when_stock_is_insufficient(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -146,7 +146,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_write_off_is_rejected_when_stock_does_not_exist(): void
+    public function test_rejects_stock_write_off_when_stock_record_does_not_exist(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -163,7 +163,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_transfer_moves_stock_between_warehouses(): void
+    public function test_transfers_stock_between_warehouses(): void
     {
         $user = $this->authenticate();
         $product = Product::factory()->create();
@@ -208,7 +208,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_transfer_is_rejected_when_stock_is_insufficient(): void
+    public function test_rejects_stock_transfer_when_stock_is_insufficient(): void
     {
         $product = Product::factory()->create();
 
@@ -244,7 +244,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_transfer_between_same_warehouses_is_rejected(): void
+    public function test_rejects_transfer_between_same_warehouses(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -261,7 +261,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_guests_cannot_create_stock_movements(): void
+    public function test_rejects_unauthenticated_stock_movement_creation(): void
     {
         $this->unauthenticate();
 
@@ -280,7 +280,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_receipt_is_rejected_when_product_becomes_inactive(): void
+    public function test_rejects_receipt_for_inactive_product(): void
     {
         $product = Product::factory()->create([
             'is_active' => false,
@@ -306,7 +306,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_receipt_is_rejected_when_warehouse_becomes_inactive(): void
+    public function test_rejects_receipt_for_inactive_warehouse(): void
     {
         $product = Product::factory()->create();
 
@@ -333,7 +333,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_transfer_is_rejected_when_destination_warehouse_is_inactive(): void
+    public function test_rejects_transfer_to_inactive_warehouse(): void
     {
         $product = Product::factory()->create();
 
@@ -378,7 +378,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_transfer_between_same_warehouses_is_rejected_by_service(): void
+    public function test_service_rejects_transfer_between_same_warehouses(): void
     {
         $product = Product::factory()->create();
 
@@ -415,7 +415,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_invalid_quantities_are_rejected(): void
+    public function test_rejects_invalid_stock_movement_quantities(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -443,7 +443,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_reference_and_comment_length_limits_are_enforced(): void
+    public function test_rejects_reference_and_comment_exceeding_length_limits(): void
     {
         $product = Product::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -465,7 +465,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_receipt_rejects_inactive_products_and_warehouses(): void
+    public function test_service_rejects_receipt_for_inactive_product_and_warehouse(): void
     {
         $inactiveProduct = Product::factory()->create([
             'is_active' => false,
@@ -500,7 +500,7 @@ class StockMovementStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_restore_for_cancelled_order_works_with_inactive_product_and_warehouse(): void
+    public function test_restores_cancelled_order_stock_for_inactive_product_and_warehouse(): void
     {
         $user = $this->authenticate();
 
@@ -546,7 +546,7 @@ class StockMovementStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_stock_movement_quantity_precision_depends_on_product_unit(): void
+    public function test_validates_stock_movement_quantity_precision_against_product_unit(): void
     {
         $cases = [
             0 => ['valid' => '1.0000', 'invalid' => '1.1'],
