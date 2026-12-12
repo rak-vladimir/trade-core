@@ -10,7 +10,7 @@ class CustomerShowTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_authenticated_user_can_view_customer_with_all_fields(): void
+    public function test_returns_customer_with_all_fields(): void
     {
         $customer = Customer::factory()->create([
             'name'      => 'Acme Corporation',
@@ -45,7 +45,7 @@ class CustomerShowTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_view_inactive_customer(): void
+    public function test_returns_inactive_customer(): void
     {
         $customer = Customer::factory()->inactive()->create();
 
@@ -55,7 +55,7 @@ class CustomerShowTest extends ApiTestCase
             ->assertJsonPath('data.is_active', false);
     }
 
-    public function test_guest_cannot_view_customer(): void
+    public function test_rejects_unauthenticated_customer_view(): void
     {
         $this->unauthenticate();
 
@@ -65,7 +65,7 @@ class CustomerShowTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_nonexistent_customer_returns_not_found(): void
+    public function test_returns_not_found_for_nonexistent_customer(): void
     {
         $this->getJson('/api/v1/customers/999999')
             ->assertNotFound();

@@ -24,7 +24,7 @@ class OrderShowTest extends ApiTestCase
         ]);
     }
 
-    public function test_authenticated_user_can_view_order_with_all_related_fields(): void
+    public function test_returns_order_with_all_related_fields(): void
     {
         $order = Order::factory()->create([
             'total_amount' => '125.0000',
@@ -42,6 +42,8 @@ class OrderShowTest extends ApiTestCase
             ->assertJsonPath('data.customer.name', $order->customer->name)
             ->assertJsonPath('data.currency.id', $order->currency_id)
             ->assertJsonPath('data.currency.code', $order->currency->code)
+            ->assertJsonPath('data.currency.symbol', $order->currency->symbol)
+            ->assertJsonPath('data.currency.decimal_places', $order->currency->decimal_places)
             ->assertJsonPath('data.warehouse.id', $order->warehouse_id)
             ->assertJsonPath('data.warehouse.code', $order->warehouse->code)
             ->assertJsonPath('data.warehouse.name', $order->warehouse->name)
@@ -56,7 +58,7 @@ class OrderShowTest extends ApiTestCase
                     'total_amount',
                     'comment',
                     'customer'  => ['id', 'name'],
-                    'currency'  => ['id', 'code'],
+                    'currency'  => ['id', 'code', 'symbol', 'decimal_places'],
                     'warehouse' => ['id', 'code', 'name'],
                     'user'      => ['id', 'name'],
                     'items',
@@ -66,7 +68,7 @@ class OrderShowTest extends ApiTestCase
             ]);
     }
 
-    public function test_order_response_contains_items_and_product_fields(): void
+    public function test_returns_order_items_with_product_fields(): void
     {
         $order = Order::factory()->create();
 
@@ -91,11 +93,32 @@ class OrderShowTest extends ApiTestCase
             ->assertJsonPath('data.items.0.quantity', '3.0000')
             ->assertJsonPath('data.items.0.unit_price', '15.0000')
             ->assertJsonPath('data.items.0.total_price', '45.0000')
+            ->assertJsonPath('data.items.0.product.unit.decimal_places', $product->unit->decimal_places)
             ->assertJsonMissingPath('data.items.0.product.price')
-            ->assertJsonMissingPath('data.items.0.product.description');
+            ->assertJsonMissingPath('data.items.0.product.description')
+            ->assertJsonStructure([
+                'data' => [
+                    'items' => [
+                        '*' => [
+                            'id',
+                            'quantity',
+                            'unit_price',
+                            'total_price',
+                            'product' => [
+                                'id',
+                                'sku',
+                                'name',
+                                'unit' => [
+                                    'decimal_places',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
     }
 
-    public function test_order_response_contains_multiple_items(): void
+    public function test_returns_order_with_multiple_items(): void
     {
         $order = Order::factory()->create();
 
@@ -125,13 +148,13 @@ class OrderShowTest extends ApiTestCase
             ]);
     }
 
-    public function test_order_not_found_returns_404(): void
+    public function test_returns_not_found_for_nonexistent_order(): void
     {
         $this->getJson('/api/v1/orders/999999')
             ->assertNotFound();
     }
 
-    public function test_guest_cannot_view_order(): void
+    public function test_rejects_unauthenticated_order_view(): void
     {
         $this->unauthenticate();
 

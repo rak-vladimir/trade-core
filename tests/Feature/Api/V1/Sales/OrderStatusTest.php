@@ -26,7 +26,7 @@ class OrderStatusTest extends ApiTestCase
         ]);
     }
 
-    public function test_confirmed_order_can_be_shipped_without_deducting_stock_again(): void
+    public function test_ships_confirmed_order_without_deducting_stock_again(): void
     {
         [$order, $stock] = $this->createOrderWithItem();
 
@@ -47,7 +47,7 @@ class OrderStatusTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_confirmed_order_can_be_cancelled_and_stock_is_restored(): void
+    public function test_cancels_confirmed_order_and_restores_stock(): void
     {
         [$order, $stock, $product] = $this->createOrderWithItem();
 
@@ -80,7 +80,7 @@ class OrderStatusTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 1);
     }
 
-    public function test_draft_order_can_be_cancelled_without_restoring_stock(): void
+    public function test_cancels_draft_order_without_restoring_stock(): void
     {
         [$order, $stock] = $this->createOrderWithItem(OrderStatus::Draft);
 
@@ -96,7 +96,7 @@ class OrderStatusTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_order_cannot_be_shipped_or_cancelled_more_than_once(): void
+    public function test_rejects_repeated_order_shipment_and_cancellation(): void
     {
         [$order, $stock] = $this->createOrderWithItem();
 
@@ -117,7 +117,7 @@ class OrderStatusTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_draft_order_cannot_be_shipped(): void
+    public function test_rejects_shipping_draft_order(): void
     {
         [$order] = $this->createOrderWithItem(OrderStatus::Draft);
 
@@ -130,7 +130,7 @@ class OrderStatusTest extends ApiTestCase
         ]);
     }
 
-    public function test_shipped_and_cancelled_orders_cannot_change_status(): void
+    public function test_rejects_status_changes_for_shipped_and_cancelled_orders(): void
     {
         $shippedOrder = Order::factory()->shipped()->create();
 
@@ -149,7 +149,7 @@ class OrderStatusTest extends ApiTestCase
             ->assertUnprocessable();
     }
 
-    public function test_guests_cannot_change_order_status(): void
+    public function test_rejects_unauthenticated_order_status_changes(): void
     {
         $this->unauthenticate();
 
@@ -187,7 +187,7 @@ class OrderStatusTest extends ApiTestCase
         return [$order, $stock, $product];
     }
 
-    public function test_cancelling_order_restores_stock_for_all_items(): void
+    public function test_restores_stock_for_all_order_items_when_cancelled(): void
     {
         [$order, $firstStock, $firstProduct] = $this->createOrderWithItem();
 
@@ -242,7 +242,7 @@ class OrderStatusTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 2);
     }
 
-    public function test_cancelling_order_restores_stock_for_inactive_product_and_warehouse(): void
+    public function test_restores_stock_for_inactive_product_and_warehouse_when_order_is_cancelled(): void
     {
         [$order, $stock, $product] = $this->createOrderWithItem();
 

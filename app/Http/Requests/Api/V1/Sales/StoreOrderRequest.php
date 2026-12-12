@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Sales;
 
+use App\Models\Product;
 use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -52,6 +53,11 @@ class StoreOrderRequest extends FormRequest
                 'min:1',
             ],
 
+            'items.*' => [
+                'required',
+                'array:product_id,quantity',
+            ],
+
             'items.*.product_id' => [
                 'required',
                 'integer',
@@ -73,17 +79,68 @@ class StoreOrderRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            foreach ($this->input('items', []) as $index => $item) {
+            $items = $this->input('items');
+
+            if (! is_array($items)) {
+                return;
+            }
+
+            $validItems = [];
+            $productIds = [];
+
+            foreach ($items as $index => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $productAttribute = "items.{$index}.product_id";
+                $quantityAttribute = "items.{$index}.quantity";
+
                 if (
-                    !isset($item['product_id'], $item['quantity'])
-                    || $validator->errors()->has("items.{$index}.quantity")
+                    $validator->errors()->has("items.{$index}")
+                    || $validator->errors()->has($productAttribute)
+                    || $validator->errors()->has($quantityAttribute)
+                    || ! array_key_exists('quantity', $item)
                 ) {
                     continue;
                 }
 
-                $rule = new QuantityDecimalPlaces($item['product_id']);
+                $productId = $item['product_id'] ?? null;
 
-                $rule->validate(
+                if (
+                    ! is_int($productId)
+                    && (
+                        ! is_string($productId)
+                        || filter_var($productId, FILTER_VALIDATE_INT) === false
+                    )
+                ) {
+                    continue;
+                }
+
+                $productId = (int) $productId;
+
+                $validItems[$index] = $item;
+                $productIds[] = $productId;
+            }
+
+            if ($productIds === []) {
+                return;
+            }
+
+            $products = Product::query()
+                ->with('unit:id,decimal_places')
+                ->whereIn('id', array_unique($productIds))
+                ->get()
+                ->keyBy('id');
+
+            foreach ($validItems as $index => $item) {
+                $product = $products->get((int) $item['product_id']);
+
+                if (! $product) {
+                    continue;
+                }
+
+                new QuantityDecimalPlaces($product)->validate(
                     "items.{$index}.quantity",
                     $item['quantity'],
                     function (string $message) use ($validator, $index): void {

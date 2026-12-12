@@ -23,7 +23,7 @@ class OrderItemConstraintsTest extends TestCase
         ]);
     }
 
-    public function test_database_rejects_zero_quantity(): void
+    public function test_rejects_zero_order_item_quantity(): void
     {
         $this->expectException(QueryException::class);
 
@@ -32,7 +32,7 @@ class OrderItemConstraintsTest extends TestCase
         ]);
     }
 
-    public function test_database_rejects_negative_unit_price(): void
+    public function test_rejects_negative_order_item_unit_price(): void
     {
         $this->expectException(QueryException::class);
 
@@ -41,7 +41,7 @@ class OrderItemConstraintsTest extends TestCase
         ]);
     }
 
-    public function test_database_rejects_negative_total_price(): void
+    public function test_rejects_negative_order_item_total_price(): void
     {
         $this->expectException(QueryException::class);
 

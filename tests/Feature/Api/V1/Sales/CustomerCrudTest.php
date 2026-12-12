@@ -10,7 +10,7 @@ class CustomerCrudTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_authenticated_user_can_create_customer(): void
+    public function test_creates_customer(): void
     {
         $payload = [
             'name'      => 'Acme Corporation',
@@ -30,7 +30,7 @@ class CustomerCrudTest extends ApiTestCase
         $this->assertDatabaseHas('customers', $payload);
     }
 
-    public function test_customer_is_active_by_default(): void
+    public function test_creates_customer_as_active_by_default(): void
     {
         $this->postJson('/api/v1/customers', [
             'name' => 'Acme Corporation',
@@ -44,7 +44,7 @@ class CustomerCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_customer_creation_validates_input(): void
+    public function test_validates_customer_creation_input(): void
     {
         $this->postJson('/api/v1/customers', [
             'name'      => '',
@@ -61,7 +61,7 @@ class CustomerCrudTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_update_customer(): void
+    public function test_updates_customer(): void
     {
         $customer = Customer::factory()->create([
             'name'  => 'Old Company',
@@ -86,7 +86,7 @@ class CustomerCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_customer_can_be_deactivated_and_reactivated(): void
+    public function test_allows_deactivating_and_reactivating_customer(): void
     {
         $customer = Customer::factory()->create([
             'is_active' => true,
@@ -110,7 +110,7 @@ class CustomerCrudTest extends ApiTestCase
             ->assertJsonPath('data.is_active', true);
     }
 
-    public function test_customer_update_validates_input(): void
+    public function test_validates_customer_update_input(): void
     {
         $customer = Customer::factory()->create();
 
@@ -122,7 +122,7 @@ class CustomerCrudTest extends ApiTestCase
             ->assertJsonValidationErrors(['name', 'email']);
     }
 
-    public function test_guest_cannot_create_or_update_customers(): void
+    public function test_rejects_unauthenticated_customer_creation_and_update(): void
     {
         $this->unauthenticate();
 
@@ -137,7 +137,7 @@ class CustomerCrudTest extends ApiTestCase
         ])->assertUnauthorized();
     }
 
-    public function test_customer_cannot_be_deleted(): void
+    public function test_rejects_customer_deletion(): void
     {
         $customer = Customer::factory()->create();
 

@@ -10,7 +10,7 @@ class CustomerIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_authenticated_user_can_list_customers(): void
+    public function test_returns_customers(): void
     {
         Customer::factory()->count(3)->create();
 
@@ -19,7 +19,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonCount(3, 'data');
     }
 
-    public function test_customers_can_be_searched_by_name(): void
+    public function test_searches_customers_by_name(): void
     {
         Customer::factory()->create(['name' => 'Acme Corporation']);
         Customer::factory()->create(['name' => 'Other Company']);
@@ -30,7 +30,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.name', 'Acme Corporation');
     }
 
-    public function test_customers_can_be_searched_by_email_case_insensitively(): void
+    public function test_searches_customers_by_email_case_insensitively(): void
     {
         Customer::factory()->create([
             'name'  => 'Acme',
@@ -48,7 +48,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.email', 'sales@acme.com');
     }
 
-    public function test_customers_can_be_searched_by_phone(): void
+    public function test_searches_customers_by_phone(): void
     {
         Customer::factory()->create([
             'name'  => 'Acme',
@@ -66,7 +66,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.phone', '+77001234567');
     }
 
-    public function test_customers_can_be_filtered_by_activity(): void
+    public function test_filters_customers_by_activity(): void
     {
         Customer::factory()->create(['is_active' => true]);
         Customer::factory()->inactive()->create();
@@ -77,7 +77,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.is_active', false);
     }
 
-    public function test_customers_can_be_sorted_by_name_ascending(): void
+    public function test_sorts_customers_by_name_ascending(): void
     {
         Customer::factory()->create(['name' => 'Charlie']);
         Customer::factory()->create(['name' => 'Alice']);
@@ -90,7 +90,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('data.2.name', 'Charlie');
     }
 
-    public function test_customers_can_be_paginated(): void
+    public function test_paginates_customers(): void
     {
         Customer::factory()->count(3)->create();
 
@@ -108,7 +108,7 @@ class CustomerIndexTest extends ApiTestCase
             ->assertJsonPath('meta.current_page', 2);
     }
 
-    public function test_invalid_index_filters_are_rejected(): void
+    public function test_rejects_invalid_customer_filters(): void
     {
         $invalidQueries = [
             '?sort=email',
@@ -125,11 +125,31 @@ class CustomerIndexTest extends ApiTestCase
         }
     }
 
-    public function test_guest_cannot_list_customers(): void
+    public function test_rejects_unauthenticated_customer_listing(): void
     {
         $this->unauthenticate();
 
         $this->getJson('/api/v1/customers')
             ->assertUnauthorized();
+    }
+
+    public function test_customers_can_be_searched_by_zero(): void
+    {
+        Customer::factory()->create([
+            'name' => 'Company 0',
+            'email' => 'company@example.com',
+            'phone' => '1234567891',
+        ]);
+
+        Customer::factory()->create([
+            'name' => 'Acme',
+            'email' => 'acme@example.com',
+            'phone' => '1234567892',
+        ]);
+
+        $this->getJson('/api/v1/customers?search=0')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Company 0');
     }
 }

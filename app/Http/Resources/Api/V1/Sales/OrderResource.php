@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources\Api\V1\Sales;
 
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Order
+ * @mixin Order
  */
 class OrderResource extends JsonResource
 {
@@ -30,8 +31,10 @@ class OrderResource extends JsonResource
             ]),
 
             'currency' => $this->whenLoaded('currency', fn() => [
-                'id'   => $this->currency->id,
-                'code' => $this->currency->code,
+                'id'             => $this->currency->id,
+                'code'           => $this->currency->code,
+                'symbol'         => $this->currency->symbol,
+                'decimal_places' => $this->currency->decimal_places,
             ]),
 
             'warehouse' => $this->whenLoaded('warehouse', fn() => [
@@ -51,6 +54,9 @@ class OrderResource extends JsonResource
                     'id'   => $item->product->id,
                     'sku'  => $item->product->sku,
                     'name' => $item->product->name,
+                    'unit' => [
+                        'decimal_places' => $item->product->unit->decimal_places,
+                    ],
                 ],
                 'quantity'    => $item->quantity,
                 'unit_price'  => $item->unit_price,

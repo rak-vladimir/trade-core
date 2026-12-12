@@ -24,7 +24,7 @@ class OrderIndexTest extends ApiTestCase
         ]);
     }
 
-    public function test_authenticated_user_can_list_orders(): void
+    public function test_returns_orders(): void
     {
         $order = Order::factory()->create();
 
@@ -38,7 +38,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.currency.id', $order->currency_id);
     }
 
-    public function test_orders_can_be_searched_by_number(): void
+    public function test_searches_orders_by_number(): void
     {
         $matchingOrder = Order::factory()->create([
             'number' => 'ORD-20261127-ABC123',
@@ -55,7 +55,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_customer(): void
+    public function test_filters_orders_by_customer(): void
     {
         $customer = Customer::factory()->create();
 
@@ -72,7 +72,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_warehouse(): void
+    public function test_filters_orders_by_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -89,7 +89,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_status(): void
+    public function test_filters_orders_by_status(): void
     {
         $matchingOrder = Order::factory()->create([
             'status' => 'confirmed',
@@ -106,7 +106,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_date_range(): void
+    public function test_filters_orders_by_date_range(): void
     {
         $matchingOrder = Order::factory()->create([
             'created_at' => '2026-11-15 12:00:00',
@@ -127,7 +127,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_sorted_and_paginated(): void
+    public function test_sorts_and_paginates_orders(): void
     {
         Order::factory()->create([
             'number'       => 'ORD-001',
@@ -153,7 +153,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('meta.total', 3);
     }
 
-    public function test_invalid_filters_are_rejected(): void
+    public function test_rejects_invalid_order_filters(): void
     {
         $response = $this->getJson('/api/v1/orders?status=unknown&sort=invalid');
 
@@ -164,7 +164,7 @@ class OrderIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_guest_cannot_list_orders(): void
+    public function test_rejects_unauthenticated_order_listing(): void
     {
         $this->unauthenticate();
 
@@ -173,7 +173,7 @@ class OrderIndexTest extends ApiTestCase
         $response->assertUnauthorized();
     }
 
-    public function test_pagination_is_stable_when_sort_values_are_equal(): void
+    public function test_paginates_orders_stably_when_sort_values_are_equal(): void
     {
         $firstOrder = Order::factory()->create([
             'total_amount' => '100.0000',
@@ -208,7 +208,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $firstOrder->id);
     }
 
-    public function test_orders_can_be_searched_by_number_case_insensitively(): void
+    public function test_searches_orders_by_number_case_insensitively(): void
     {
         $matchingOrder = Order::factory()->create([
             'number' => 'ORD-20261127-ABC123',
@@ -224,7 +224,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_date_from_only(): void
+    public function test_filters_orders_by_start_date_only(): void
     {
         $matchingOrder = Order::factory()->create([
             'created_at' => '2026-11-15 12:00:00',
@@ -240,7 +240,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_filtered_by_date_to_only(): void
+    public function test_filters_orders_by_end_date_only(): void
     {
         $matchingOrder = Order::factory()->create([
             'created_at' => '2026-11-15 12:00:00',
@@ -256,7 +256,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingOrder->id);
     }
 
-    public function test_orders_can_be_sorted_by_number_ascending(): void
+    public function test_sorts_orders_by_number_ascending(): void
     {
         Order::factory()->create(['number' => 'ORD-003']);
         Order::factory()->create(['number' => 'ORD-001']);
@@ -269,7 +269,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.2.number', 'ORD-003');
     }
 
-    public function test_orders_can_be_sorted_by_status(): void
+    public function test_sorts_orders_by_status(): void
     {
         Order::factory()->create(['status' => 'shipped']);
         Order::factory()->create(['status' => 'cancelled']);
@@ -282,7 +282,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('data.2.status', 'shipped');
     }
 
-    public function test_orders_index_returns_empty_result_when_no_orders_match(): void
+    public function test_returns_empty_result_when_no_orders_match(): void
     {
         Order::factory()->create();
 
@@ -292,7 +292,7 @@ class OrderIndexTest extends ApiTestCase
             ->assertJsonPath('meta.total', 0);
     }
 
-    public function test_invalid_index_filters_are_rejected(): void
+    public function test_rejects_invalid_order_index_filters(): void
     {
         $invalidQueries = [
             '?search=' . str_repeat('a', 31),

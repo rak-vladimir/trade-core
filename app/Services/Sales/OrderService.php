@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Rules\QuantityDecimalPlaces;
 use App\Services\Inventory\StockMovementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,9 +17,7 @@ readonly class OrderService
 {
     public function __construct(
         private StockMovementService $stockMovementService,
-    )
-    {
-    }
+    ) {}
 
     public function create(array $data, int $userId): Order
     {
@@ -40,6 +39,7 @@ readonly class OrderService
                 ->all();
 
             $products = Product::query()
+                ->with('unit:id,decimal_places')
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -85,23 +85,36 @@ readonly class OrderService
             $orderItems = [];
 
             // Calculate and validate all amounts before modifying inventory.
-            foreach ($data['items'] as $item) {
+            foreach ($data['items'] as $index => $item) {
                 $productId = (int)$item['product_id'];
                 $product = $products->get($productId);
                 $quantity = (string)$item['quantity'];
 
-                $totalPrice = DB::selectOne(
-                    'SELECT ROUND(?::numeric * ?::numeric, 4) AS total_price',
-                    [$quantity, $product->price]
-                )->total_price;
+                if (preg_match('/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/', $quantity) !== 1) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" => [__('validation.numeric', [
+                            'attribute' => "items.{$index}.quantity",
+                        ])],
+                    ]);
+                }
 
-                if (bccomp((string)$totalPrice, $maxAmount, 4) > 0) {
+                new QuantityDecimalPlaces($product)->validateOrFail(
+                    "items.{$index}.quantity",
+                    $quantity,
+                );
+
+                $totalPrice = bcround(
+                    bcmul($quantity, $product->price, 8),
+                    4
+                );
+
+                if (bccomp($totalPrice, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([
                         'items' => "The total price for product ID {$productId} exceeds the supported amount.",
                     ]);
                 }
 
-                $orderTotal = bcadd($orderTotal, (string)$totalPrice, 4);
+                $orderTotal = bcadd($orderTotal, $totalPrice, 4);
 
                 if (bccomp($orderTotal, $maxAmount, 4) > 0) {
                     throw ValidationException::withMessages([
@@ -219,9 +232,7 @@ readonly class OrderService
             'currency',
             'warehouse',
             'user',
-            'items.product.category',
             'items.product.unit',
-            'items.product.currency',
         ]);
     }
 }

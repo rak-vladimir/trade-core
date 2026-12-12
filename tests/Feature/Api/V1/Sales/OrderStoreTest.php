@@ -27,7 +27,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_guest_cannot_create_order(): void
+    public function test_rejects_unauthenticated_order_creation(): void
     {
         $this->unauthenticate();
 
@@ -39,7 +39,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_order_can_be_created_and_stock_is_deducted(): void
+    public function test_creates_order_and_deducts_stock(): void
     {
         $user = $this->authenticate();
         $customer = Customer::factory()->create();
@@ -107,7 +107,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_cannot_be_created_when_stock_is_insufficient(): void
+    public function test_rejects_order_creation_when_stock_is_insufficient(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -143,7 +143,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_cannot_contain_products_with_different_currencies(): void
+    public function test_rejects_order_with_products_in_different_currencies(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -205,7 +205,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_cannot_be_created_for_inactive_customer(): void
+    public function test_rejects_order_creation_for_inactive_customer(): void
     {
         $customer = Customer::factory()->inactive()->create();
         $warehouse = Warehouse::factory()->create();
@@ -227,7 +227,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_order_cannot_be_created_for_inactive_warehouse(): void
+    public function test_rejects_order_creation_for_inactive_warehouse(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create([
@@ -251,7 +251,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_order_cannot_be_created_with_inactive_product(): void
+    public function test_rejects_order_creation_with_inactive_product(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -275,7 +275,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_order_cannot_be_created_when_item_total_exceeds_decimal_limit(): void
+    public function test_rejects_order_when_item_total_exceeds_decimal_limit(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -315,7 +315,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_cannot_be_created_when_order_total_exceeds_decimal_limit(): void
+    public function test_rejects_order_when_order_total_exceeds_decimal_limit(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -360,7 +360,7 @@ class OrderStoreTest extends ApiTestCase
         }
     }
 
-    public function test_order_cannot_be_created_without_stock_record(): void
+    public function test_rejects_order_creation_without_stock_record(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -388,7 +388,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_creation_is_atomic_when_one_of_multiple_products_has_insufficient_stock(): void
+    public function test_rolls_back_order_creation_when_any_product_has_insufficient_stock(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -448,7 +448,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_cannot_contain_duplicate_products(): void
+    public function test_rejects_duplicate_products_in_order(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -488,7 +488,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_rejects_invalid_quantities(): void
+    public function test_rejects_invalid_order_item_quantities(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -532,7 +532,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
     }
 
-    public function test_order_can_be_created_with_minimum_quantity_precision(): void
+    public function test_creates_order_with_minimum_quantity_precision(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -573,7 +573,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 1);
     }
 
-    public function test_order_quantity_precision_depends_on_product_unit(): void
+    public function test_validates_order_quantity_precision_against_product_unit(): void
     {
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();

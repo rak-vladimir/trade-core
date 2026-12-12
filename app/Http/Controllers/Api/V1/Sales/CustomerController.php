@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Sales\StoreCustomerRequest;
 use App\Http\Requests\Api\V1\Sales\UpdateCustomerRequest;
 use App\Http\Resources\Api\V1\Sales\CustomerResource;
 use App\Models\Customer;
+use App\Services\IndexQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -20,22 +21,16 @@ class CustomerController extends Controller
     {
         $filters = $request->validated();
 
-        $customers = Customer::query()
-            ->when(
-                $filters['search'] ?? null,
-                fn($query, $search) => $query->where(function ($query) use ($search) {
-                    $query->where('name', 'ilike', "%{$search}%")
-                        ->orWhere('email', 'ilike', "%{$search}%")
-                        ->orWhere('phone', 'ilike', "%{$search}%");
-                })
-            )
+        $query = Customer::query()
             ->when(
                 array_key_exists('is_active', $filters),
-                fn($query) => $query->where('is_active', $filters['is_active'])
-            )
-            ->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc')
-            ->orderBy('id', $filters['direction'] ?? 'desc')
-            ->paginate($filters['per_page'] ?? 15);
+                fn($query) => $query->where('is_active', $filters['is_active']),
+            );
+
+        $customers = IndexQueryService::for($query, $filters)
+            ->search('name', 'email', 'phone')
+            ->sort(['name', 'created_at'])
+            ->paginate();
 
         return CustomerResource::collection($customers);
     }
