@@ -13,14 +13,13 @@ use App\Services\IndexQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
     public function __construct(
         private readonly CategoryService $categoryService,
-    )
-    {
-    }
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -32,25 +31,25 @@ class ProductController extends Controller
         $query = Product::query()
             ->when(
                 isset($filters['category_id']),
-                fn($query) => $query->whereIn(
+                fn ($query) => $query->whereIn(
                     'category_id',
                     $this->categoryService->getActiveDescendantIds(
-                        (int)$filters['category_id'],
+                        (int) $filters['category_id'],
                     ),
                 ),
             )
             ->when(
                 isset($filters['unit_id']),
-                fn($query) => $query->where('unit_id', $filters['unit_id']),
+                fn ($query) => $query->where('unit_id', $filters['unit_id']),
             )
             ->when(
                 isset($filters['currency_id']),
-                fn($query) => $query->where('currency_id', $filters['currency_id']),
+                fn ($query) => $query->where('currency_id', $filters['currency_id']),
             )
             ->when(
                 array_key_exists('is_active', $filters),
-                fn($query) => $query->where('is_active', $filters['is_active']),
-                fn($query) => $query->where('is_active', true),
+                fn ($query) => $query->where('is_active', $filters['is_active']),
+                fn ($query) => $query->where('is_active', true),
             );
 
         $products = IndexQueryService::for($query, $filters)
@@ -86,7 +85,25 @@ class ProductController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $product): ProductResource
     {
-        $product->update($request->validated());
+        $attributes = $request->validated();
+
+        $product = DB::transaction(function () use ($product, $attributes): Product {
+            $product = Product::query()
+                ->lockForUpdate()
+                ->findOrFail($product->id);
+
+            $unitId = $attributes['unit_id'] ?? $product->unit_id;
+
+            if ((int) $unitId !== $product->unit_id && $product->hasInventoryHistory()) {
+                throw ValidationException::withMessages([
+                    'unit_id' => [__('validation.product_unit_cannot_be_changed')],
+                ]);
+            }
+
+            $product->update($attributes);
+
+            return $product;
+        });
 
         return new ProductResource($product);
     }
@@ -101,13 +118,7 @@ class ProductController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($product->id);
 
-            $hasDependencies = $product->stocks()->exists()
-                || $product->stockMovements()->exists()
-                || DB::table('order_items')
-                    ->where('product_id', $product->id)
-                    ->exists();
-
-            if ($hasDependencies) {
+            if ($product->hasInventoryHistory()) {
                 return response()->json([
                     'message' => 'Cannot delete a product that has inventory records, stock movements or order items.',
                 ], 409);

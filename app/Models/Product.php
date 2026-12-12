@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,11 +18,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'name',
     'description',
     'price',
-    'is_active'
+    'is_active',
 ])]
 class Product extends Model
 {
-    /** @use HasFactory<\Database\Factories\ProductFactory> */
+    /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
     use SoftDeletes;
@@ -29,7 +30,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
-            'price'     => 'decimal:4',
+            'price' => 'decimal:4',
             'is_active' => 'boolean',
         ];
     }
@@ -57,5 +58,17 @@ class Product extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function hasInventoryHistory(): bool
+    {
+        return $this->stocks()->exists()
+            || $this->stockMovements()->exists()
+            || $this->orderItems()->exists();
     }
 }
