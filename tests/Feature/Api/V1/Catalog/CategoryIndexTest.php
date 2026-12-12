@@ -10,7 +10,7 @@ class CategoryIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_cannot_get_categories(): void
+    public function test_rejects_unauthenticated_category_listing(): void
     {
         $this->unauthenticate();
 
@@ -19,7 +19,7 @@ class CategoryIndexTest extends ApiTestCase
         $response->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_get_categories_as_tree(): void
+    public function test_returns_category_tree_to_authenticated_user(): void
     {
         $parent = Category::factory()->create([
             'name'      => 'Electronics',
@@ -41,7 +41,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.children.0.name', 'Computers');
     }
 
-    public function test_it_returns_categories_with_multiple_nesting_levels(): void
+    public function test_returns_categories_with_multiple_nesting_levels(): void
     {
         $root = Category::factory()->create([
             'name'      => 'Electronics',
@@ -65,7 +65,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.children.0.children.0.id', $grandchild->id);
     }
 
-    public function test_it_returns_categories_sorted_by_name_at_each_level(): void
+    public function test_sorts_categories_by_name_at_each_level(): void
     {
         $rootB = Category::factory()->create([
             'name' => 'B Electronics',
@@ -93,7 +93,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.children.1.name', 'Z Computers');
     }
 
-    public function test_it_returns_all_categories_without_activity_filter(): void
+    public function test_returns_all_categories_without_activity_filter(): void
     {
         Category::factory()->create([
             'name'      => 'Active',
@@ -110,7 +110,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonCount(2, 'data');
     }
 
-    public function test_it_filters_categories_by_activity(): void
+    public function test_filters_categories_by_activity(): void
     {
         $active = Category::factory()->create([
             'name'      => 'Active',
@@ -133,7 +133,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $inactive->id);
     }
 
-    public function test_it_searches_categories_by_name(): void
+    public function test_searches_categories_by_name(): void
     {
         $matched = Category::factory()->create([
             'name' => 'Smartphones',
@@ -149,7 +149,7 @@ class CategoryIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matched->id);
     }
 
-    public function test_search_preserves_parent_categories_in_tree(): void
+    public function test_preserves_parent_categories_in_search_results(): void
     {
         $parent = Category::factory()->create([
             'name' => 'Electronics',

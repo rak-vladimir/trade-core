@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Models\Category;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class CategoryService
@@ -124,12 +125,13 @@ class CategoryService
         return DB::transaction(function () use ($attributes): Category {
             $this->lockCategoryHierarchy();
 
-            $parentId = $attributes['parent_id'] ?? null;
-            $isActive = $attributes['is_active'] ?? true;
+            $attributes['parent_id'] = $parentId = $this->normalizeParentId($attributes['parent_id'] ?? null);
+
+            $attributes['is_active'] = $isActive = $this->normalizeIsActive($attributes['is_active'] ?? true);
 
             $this->validateParent(null, $parentId, $isActive);
 
-            return Category::query()->create($attributes);
+            return Category::create($attributes);
         });
     }
 
@@ -147,14 +149,26 @@ class CategoryService
             $wasActive = (bool)$category->is_active;
 
             $willBeActive = array_key_exists('is_active', $attributes)
-                ? (bool)$attributes['is_active']
+                ? $this->normalizeIsActive($attributes['is_active'])
                 : $wasActive;
 
             $parentId = array_key_exists('parent_id', $attributes)
-                ? $attributes['parent_id']
+                ? $this->normalizeParentId($attributes['parent_id'])
                 : $category->parent_id;
 
-            $this->validateParent($category, $parentId, $willBeActive);
+            if (array_key_exists('parent_id', $attributes)) {
+                $attributes['parent_id'] = $parentId;
+            }
+
+            if (array_key_exists('is_active', $attributes)) {
+                $attributes['is_active'] = $willBeActive;
+            }
+
+            $errorField = array_key_exists('parent_id', $attributes)
+                ? 'parent_id'
+                : (array_key_exists('is_active', $attributes) ? 'is_active' : 'parent_id');
+
+            $this->validateParent($category, $parentId, $willBeActive, $errorField);
 
             $category->update($attributes);
 
@@ -193,6 +207,7 @@ class CategoryService
         ?Category $category,
         ?int      $parentId,
         bool      $isActive,
+        string    $errorField = 'parent_id',
     ): void
     {
         if ($parentId === null) {
@@ -212,7 +227,7 @@ class CategoryService
 
         if ($isActive && !$parent->is_active) {
             throw ValidationException::withMessages([
-                'parent_id' => 'An active category must have an active parent.',
+                $errorField => 'An active category must have an active parent.',
             ]);
         }
 
@@ -275,5 +290,27 @@ class CategoryService
             'SELECT pg_advisory_xact_lock(?::bigint)',
             [self::CATEGORY_HIERARCHY_LOCK_ID],
         );
+    }
+
+    private function normalizeParentId(mixed $parentId): ?int
+    {
+        $validated = Validator::make(
+            ['parent_id' => $parentId],
+            ['parent_id' => ['nullable', 'integer', 'min:1']],
+        )->validate();
+
+        return $validated['parent_id'] !== null
+            ? (int)$validated['parent_id']
+            : null;
+    }
+
+    private function normalizeIsActive(mixed $isActive): bool
+    {
+        $validated = Validator::make(
+            ['is_active' => $isActive],
+            ['is_active' => ['required', 'boolean']],
+        )->validate();
+
+        return (bool)$validated['is_active'];
     }
 }
