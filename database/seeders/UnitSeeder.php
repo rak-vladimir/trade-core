@@ -25,7 +25,7 @@ class UnitSeeder extends Seeder
         ];
 
         foreach ($units as $code => $decimalPlaces) {
-            Unit::updateOrCreate(
+            Unit::firstOrCreate(
                 ['code' => $code],
                 [
                     'decimal_places' => $decimalPlaces,

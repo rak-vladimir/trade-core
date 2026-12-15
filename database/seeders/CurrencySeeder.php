@@ -36,7 +36,7 @@ class CurrencySeeder extends Seeder
         ];
 
         foreach ($currencies as $code => $attributes) {
-            Currency::updateOrCreate(
+            Currency::firstOrCreate(
                 ['code' => $code],
                 [
                     ...$attributes,

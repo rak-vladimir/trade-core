@@ -16,6 +16,12 @@ return new class extends Migration {
             $table->unsignedTinyInteger('decimal_places')->default(0);
             $table->boolean('is_active')->default(true);
         });
+
+        DB::statement('
+            ALTER TABLE units
+            ADD CONSTRAINT units_decimal_places_check
+            CHECK (decimal_places BETWEEN 0 AND 4)
+        ');
     }
 
     /**

@@ -29,6 +29,16 @@ return new class extends Migration {
 
             $table->index(['order_id', 'product_id']);
         });
+
+        DB::statement('
+            ALTER TABLE order_items
+            ADD CONSTRAINT order_items_quantity_positive_check
+                CHECK (quantity > 0),
+            ADD CONSTRAINT order_items_unit_price_non_negative_check
+                CHECK (unit_price >= 0),
+            ADD CONSTRAINT order_items_total_price_non_negative_check
+                CHECK (total_price >= 0)
+        ');
     }
 
     /**

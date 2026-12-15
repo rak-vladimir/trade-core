@@ -18,6 +18,12 @@ return new class extends Migration {
             $table->unsignedTinyInteger('decimal_places')->default(2);
             $table->boolean('is_active')->default(true);
         });
+
+        DB::statement('
+            ALTER TABLE currencies
+            ADD CONSTRAINT currencies_decimal_places_check
+            CHECK (decimal_places BETWEEN 0 AND 4)
+        ');
     }
 
     /**
