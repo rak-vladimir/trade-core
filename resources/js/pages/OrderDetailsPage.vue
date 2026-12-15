@@ -4,12 +4,14 @@ import { useRoute } from 'vue-router';
 
 import { cancelOrder, getOrder, shipOrder } from '@/services/sales';
 import type { Order, OrderStatus } from '@/types/sales';
+import { formatQuantity } from '@/utils/quantity';
 import i18n from '@/i18n';
 
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
+import { formatMoney, parseDecimal } from '@/utils/money';
 
 const route = useRoute();
 
@@ -19,10 +21,9 @@ const isProcessing = ref(false);
 const error = ref('');
 
 function formatAmount(amount: string): string {
-    return new Intl.NumberFormat(i18n.global.locale.value, {
-        style: 'currency',
-        currency: order.value?.currency.code ?? 'USD',
-    }).format(Number(amount));
+    const parsedAmount = parseDecimal(amount);
+
+    return parsedAmount === null ? '—' : formatMoney(parsedAmount, order.value?.currency ?? null);
 }
 
 function formatDate(date: string): string {
@@ -188,7 +189,7 @@ onMounted(loadOrder);
                                 </td>
 
                                 <td class="px-4 py-3 text-right tabular-nums">
-                                    {{ item.quantity }}
+                                    {{ formatQuantity(item.quantity, i18n.global.locale.value, item.product.unit.decimal_places) }}
                                 </td>
 
                                 <td class="px-4 py-3 text-right whitespace-nowrap">

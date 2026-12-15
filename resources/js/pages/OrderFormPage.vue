@@ -4,7 +4,9 @@ import { useRouter } from 'vue-router';
 
 import { useCatalogStore } from '@/stores/catalog';
 import { getQuantityStep } from '@/utils/quantity';
+import { calculateLineAmount, formatMoney, parseDecimal } from '@/utils/money';
 
+import { ApiError } from '@/services/api-errors';
 import { useForm } from '@/composables/useForm';
 import { getProducts } from '@/services/catalog';
 import { getCustomers } from '@/services/sales';
@@ -81,39 +83,29 @@ const hasMixedCurrencies = computed(() => {
     return new Set(currencyIds).size > 1;
 });
 
-const totalAmount = computed(() =>
-    form.items.reduce((total, item, index) => {
+const lineAmounts = computed(() =>
+    form.items.map((item, index) => {
         const product = selectedProducts.value[index];
 
-        if (!product) {
-            return total;
-        }
-
-        const quantity = Number(item.quantity);
-
-        if (!Number.isFinite(quantity) || quantity <= 0) {
-            return total;
-        }
-
-        return total + Number(product.price) * quantity;
-    }, 0),
+        return product ? calculateLineAmount(product.price, item.quantity) : null;
+    }),
 );
+
+const totalAmount = computed<bigint | null>(() => {
+    const amounts = lineAmounts.value;
+
+    if (amounts.some((amount, index) => selectedProducts.value[index] !== null && amount === null)) {
+        return null;
+    }
+
+    return amounts.reduce<bigint>((total, amount) => total + (amount ?? 0n), 0n);
+});
 
 const currency = computed(() => {
     const product = selectedProducts.value.find((item) => item !== null);
 
     return product ? (catalog.currenciesById.get(product.currency_id) ?? null) : null;
 });
-
-function formatAmount(amount: number): string {
-    if (!currency.value) {
-        return amount.toFixed(2);
-    }
-
-    return `${new Intl.NumberFormat(undefined, {
-        maximumFractionDigits: currency.value.decimal_places,
-    }).format(amount)} ${currency.value.symbol}`;
-}
 
 function addItem(): void {
     form.items.push(createOrderItem());
@@ -168,8 +160,10 @@ async function submit(): Promise<void> {
         await form.post('/orders');
 
         await router.push({ name: 'orders' });
-    } catch {
-        error.value = 'saveError';
+    } catch (exception: unknown) {
+        if (!(exception instanceof ApiError && exception.status === 422 && exception.hasValidationErrors)) {
+            error.value = 'saveError';
+        }
     }
 }
 
@@ -271,8 +265,12 @@ onMounted(loadData);
                             </Button>
 
                             <p v-if="selectedProducts[index]" class="text-sm text-gray-500 md:col-span-3">
-                                {{ $t('fields.price') }}:
-                                {{ formatAmount(Number(selectedProducts[index]!.price)) }}
+                                {{
+                                    formatMoney(
+                                        parseDecimal(selectedProducts[index]!.price) ?? 0n,
+                                        catalog.currenciesById.get(selectedProducts[index]!.currency_id) ?? null,
+                                    )
+                                }}
                             </p>
                         </div>
 
@@ -293,7 +291,7 @@ onMounted(loadData);
                                 </p>
 
                                 <p class="text-xl font-semibold">
-                                    {{ formatAmount(totalAmount) }}
+                                    {{ totalAmount === null ? '—' : formatMoney(totalAmount, currency) }}
                                 </p>
                             </div>
                         </div>

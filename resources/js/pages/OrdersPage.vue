@@ -16,6 +16,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+import { formatMoney, parseDecimal } from '@/utils/money';
 
 interface OrderFilters extends Record<string, unknown> {
     customer_id: number | null;
@@ -96,10 +97,9 @@ async function loadFilters(): Promise<void> {
 }
 
 function formatAmount(order: Order): string {
-    return new Intl.NumberFormat(i18n.global.locale.value, {
-        style: 'currency',
-        currency: order.currency.code,
-    }).format(Number(order.total_amount));
+    const amount = parseDecimal(order.total_amount);
+
+    return amount === null ? '—' : formatMoney(amount, order.currency);
 }
 
 function formatDate(date: string): string {

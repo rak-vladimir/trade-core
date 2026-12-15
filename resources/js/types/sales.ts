@@ -27,6 +27,9 @@ export interface OrderItem {
         id: number;
         sku: string;
         name: string;
+        unit: {
+            decimal_places: number;
+        };
     };
     quantity: string;
     unit_price: string;
@@ -46,6 +49,8 @@ export interface Order {
     currency: {
         id: number;
         code: string;
+        symbol: string;
+        decimal_places: number;
     };
     warehouse: {
         id: number;
