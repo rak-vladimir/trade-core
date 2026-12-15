@@ -26,7 +26,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_can_be_created(): void
+    public function test_creates_warehouse(): void
     {
         $response = $this->postJson('/api/v1/warehouses', [
             'code'    => 'WH-001',
@@ -48,14 +48,14 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_creation_requires_code_and_name(): void
+    public function test_requires_warehouse_code_and_name(): void
     {
         $this->postJson('/api/v1/warehouses', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['code', 'name']);
     }
 
-    public function test_warehouse_code_must_be_unique(): void
+    public function test_rejects_duplicate_warehouse_code(): void
     {
         Warehouse::factory()->create([
             'code' => 'WH-001',
@@ -69,7 +69,7 @@ class WarehouseCrudTest extends ApiTestCase
             ->assertJsonValidationErrors(['code']);
     }
 
-    public function test_warehouse_can_be_shown(): void
+    public function test_returns_warehouse_details(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -80,7 +80,7 @@ class WarehouseCrudTest extends ApiTestCase
             ->assertJsonPath('data.name', $warehouse->name);
     }
 
-    public function test_warehouse_can_be_updated(): void
+    public function test_updates_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create([
             'code' => 'WH-001',
@@ -105,7 +105,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_can_keep_its_own_code_when_updated(): void
+    public function test_allows_warehouse_to_keep_its_code_when_updated(): void
     {
         $warehouse = Warehouse::factory()->create([
             'code' => 'WH-001',
@@ -118,7 +118,7 @@ class WarehouseCrudTest extends ApiTestCase
             ->assertJsonPath('data.code', 'WH-001');
     }
 
-    public function test_warehouse_code_must_be_unique_when_updated(): void
+    public function test_rejects_duplicate_warehouse_code_when_updated(): void
     {
         $first = Warehouse::factory()->create([
             'code' => 'WH-001',
@@ -135,7 +135,7 @@ class WarehouseCrudTest extends ApiTestCase
             ->assertJsonValidationErrors(['code']);
     }
 
-    public function test_warehouse_can_be_deleted_without_dependencies(): void
+    public function test_deletes_warehouse_without_dependencies(): void
     {
         $warehouse = Warehouse::factory()->create();
 
@@ -147,7 +147,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_cannot_be_deleted_when_it_has_stock_records(): void
+    public function test_rejects_deleting_warehouse_with_stock_records(): void
     {
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -168,7 +168,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_guest_cannot_manage_warehouses(): void
+    public function test_rejects_unauthenticated_warehouse_management(): void
     {
         $this->unauthenticate();
 
@@ -183,7 +183,7 @@ class WarehouseCrudTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_warehouse_cannot_be_deleted_when_it_has_incoming_stock_movements(): void
+    public function test_rejects_deleting_warehouse_with_incoming_stock_movements(): void
     {
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -203,7 +203,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_cannot_be_deleted_when_it_has_outgoing_stock_movements(): void
+    public function test_rejects_deleting_warehouse_with_outgoing_stock_movements(): void
     {
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -223,7 +223,7 @@ class WarehouseCrudTest extends ApiTestCase
         ]);
     }
 
-    public function test_warehouse_cannot_be_deleted_when_it_has_orders(): void
+    public function test_rejects_deleting_warehouse_with_orders(): void
     {
         $warehouse = Warehouse::factory()->create();
 

@@ -10,7 +10,7 @@ class WarehouseShowTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_cannot_view_warehouse(): void
+    public function test_rejects_unauthenticated_warehouse_view(): void
     {
         $this->unauthenticate();
 
@@ -20,7 +20,7 @@ class WarehouseShowTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_view_warehouse(): void
+    public function test_returns_warehouse_details_to_authenticated_user(): void
     {
         $warehouse = Warehouse::factory()->create([
             'code'      => 'WH-100',
@@ -38,7 +38,7 @@ class WarehouseShowTest extends ApiTestCase
             ->assertJsonPath('data.is_active', true);
     }
 
-    public function test_inactive_warehouse_can_be_viewed(): void
+    public function test_returns_inactive_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create([
             'is_active' => false,
@@ -50,7 +50,7 @@ class WarehouseShowTest extends ApiTestCase
             ->assertJsonPath('data.is_active', false);
     }
 
-    public function test_nonexistent_warehouse_returns_not_found(): void
+    public function test_returns_not_found_for_nonexistent_warehouse(): void
     {
         $this->getJson('/api/v1/warehouses/999999')
             ->assertNotFound();

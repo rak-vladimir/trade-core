@@ -10,7 +10,7 @@ class WarehouseIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_cannot_list_warehouses(): void
+    public function test_rejects_unauthenticated_warehouse_listing(): void
     {
         $this->unauthenticate();
 
@@ -18,7 +18,7 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_all_warehouses_are_returned_by_default(): void
+    public function test_returns_all_warehouses_by_default(): void
     {
         $activeWarehouse = Warehouse::factory()->create([
             'is_active' => true,
@@ -35,7 +35,7 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertJsonFragment(['id' => $inactiveWarehouse->id]);
     }
 
-    public function test_can_filter_active_warehouses(): void
+    public function test_filters_active_warehouses(): void
     {
         $activeWarehouse = Warehouse::factory()->create([
             'is_active' => true,
@@ -51,7 +51,7 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $activeWarehouse->id);
     }
 
-    public function test_can_filter_inactive_warehouses(): void
+    public function test_filters_inactive_warehouses(): void
     {
         $inactiveWarehouse = Warehouse::factory()->create([
             'is_active' => false,
@@ -67,14 +67,14 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $inactiveWarehouse->id);
     }
 
-    public function test_invalid_is_active_filter_returns_validation_error(): void
+    public function test_rejects_invalid_warehouse_activity_filter(): void
     {
         $this->getJson('/api/v1/warehouses?is_active=invalid')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('is_active');
     }
 
-    public function test_warehouses_are_sorted_by_name(): void
+    public function test_sorts_warehouses_by_name(): void
     {
         $zeta = Warehouse::factory()->create([
             'name'      => 'Zeta',
@@ -92,7 +92,7 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertJsonPath('data.1.id', $zeta->id);
     }
 
-    public function test_can_search_warehouses_by_name(): void
+    public function test_searches_warehouses_by_name(): void
     {
         $matchingWarehouse = Warehouse::factory()->create([
             'name' => 'Central Warehouse',
@@ -108,7 +108,7 @@ class WarehouseIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.id', $matchingWarehouse->id);
     }
 
-    public function test_can_search_warehouses_by_code(): void
+    public function test_searches_warehouses_by_code(): void
     {
         $matchingWarehouse = Warehouse::factory()->create([
             'code' => 'WH-CENTRAL-001',

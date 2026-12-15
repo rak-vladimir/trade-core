@@ -23,7 +23,7 @@ class StockTest extends TestCase
         ]);
     }
 
-    public function test_stock_can_be_created(): void
+    public function test_creates_stock_record(): void
     {
         $stock = Stock::factory()->create([
             'quantity' => 125.5000,
@@ -37,7 +37,7 @@ class StockTest extends TestCase
         ]);
     }
 
-    public function test_stock_belongs_to_warehouse_and_product(): void
+    public function test_belongs_to_warehouse_and_product(): void
     {
         $stock = Stock::factory()->create();
 
@@ -52,7 +52,7 @@ class StockTest extends TestCase
         );
     }
 
-    public function test_stock_quantity_cannot_be_negative(): void
+    public function test_rejects_negative_stock_quantity(): void
     {
         $stock = Stock::factory()->create();
 
@@ -63,7 +63,7 @@ class StockTest extends TestCase
         ]);
     }
 
-    public function test_product_and_warehouse_combination_must_be_unique(): void
+    public function test_rejects_duplicate_product_and_warehouse_stock(): void
     {
         $stock = Stock::factory()->create();
 

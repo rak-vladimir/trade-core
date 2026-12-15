@@ -22,7 +22,7 @@ class StockMovementTest extends TestCase
         ]);
     }
 
-    public function test_receipt_movement_can_be_created(): void
+    public function test_creates_receipt_movement(): void
     {
         $movement = StockMovement::factory()->create([
             'type'              => 'receipt',
@@ -38,7 +38,7 @@ class StockMovementTest extends TestCase
         ]);
     }
 
-    public function test_write_off_movement_can_be_created(): void
+    public function test_creates_write_off_movement(): void
     {
         $movement = StockMovement::factory()->create([
             'type'              => 'write_off',
@@ -54,7 +54,7 @@ class StockMovementTest extends TestCase
         ]);
     }
 
-    public function test_transfer_movement_can_be_created(): void
+    public function test_creates_transfer_movement(): void
     {
         $movement = StockMovement::factory()->create([
             'type'              => 'transfer',
@@ -73,7 +73,7 @@ class StockMovementTest extends TestCase
         );
     }
 
-    public function test_movement_quantity_must_be_positive(): void
+    public function test_rejects_zero_movement_quantity(): void
     {
         $movement = StockMovement::factory()->create();
 
@@ -84,7 +84,7 @@ class StockMovementTest extends TestCase
         ]);
     }
 
-    public function test_movement_type_must_be_valid(): void
+    public function test_rejects_invalid_movement_type(): void
     {
         $movement = StockMovement::factory()->create();
 
@@ -95,7 +95,7 @@ class StockMovementTest extends TestCase
         ]);
     }
 
-    public function test_transfer_cannot_use_same_warehouse(): void
+    public function test_rejects_transfer_between_same_warehouses(): void
     {
         $warehouse = Warehouse::factory()->create();
 

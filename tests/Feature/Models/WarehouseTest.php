@@ -23,7 +23,7 @@ class WarehouseTest extends TestCase
         ]);
     }
 
-    public function test_warehouse_can_be_created(): void
+    public function test_creates_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create([
             'code' => 'WH-TEST',
@@ -38,7 +38,7 @@ class WarehouseTest extends TestCase
         ]);
     }
 
-    public function test_warehouse_code_must_be_unique(): void
+    public function test_rejects_duplicate_warehouse_code(): void
     {
         Warehouse::factory()->create([
             'code' => 'WH-UNIQUE',
@@ -51,7 +51,7 @@ class WarehouseTest extends TestCase
         ]);
     }
 
-    public function test_warehouse_has_stocks(): void
+    public function test_exposes_related_stocks(): void
     {
         $warehouse = Warehouse::factory()->create();
         $stock = Stock::factory()->create([
@@ -63,7 +63,7 @@ class WarehouseTest extends TestCase
         );
     }
 
-    public function test_warehouse_has_incoming_and_outgoing_movements(): void
+    public function test_exposes_incoming_and_outgoing_movements(): void
     {
         $source = Warehouse::factory()->create();
         $destination = Warehouse::factory()->create();
