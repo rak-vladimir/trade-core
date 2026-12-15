@@ -9,7 +9,7 @@ class AuthenticationRateLimitTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_is_throttled_after_five_attempts(): void
+    public function test_rejects_login_after_five_attempts(): void
     {
         // Отдельный IP, чтобы не зависеть от счётчиков других тестов
         // и предыдущих запусков.

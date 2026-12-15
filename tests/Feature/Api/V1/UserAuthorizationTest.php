@@ -11,7 +11,7 @@ class UserAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_cannot_access_user_management(): void
+    public function test_rejects_unauthenticated_user_management_access(): void
     {
         $this->getJson('/api/v1/users')->assertUnauthorized();
 
@@ -22,7 +22,7 @@ class UserAuthorizationTest extends TestCase
         ])->assertUnauthorized();
     }
 
-    public function test_manager_cannot_access_user_management(): void
+    public function test_rejects_manager_access_to_user_management(): void
     {
         $manager = User::factory()->create([
             'role' => UserRole::Manager,
@@ -48,7 +48,7 @@ class UserAuthorizationTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_admin_can_list_users(): void
+    public function test_allows_admin_to_list_users(): void
     {
         $admin = User::factory()->create([
             'role' => UserRole::Administrator,
@@ -65,7 +65,7 @@ class UserAuthorizationTest extends TestCase
             ->assertJsonMissingPath('data.0.password');
     }
 
-    public function test_admin_can_create_user(): void
+    public function test_allows_admin_to_create_user(): void
     {
         $admin = User::factory()->create([
             'role' => UserRole::Administrator,
@@ -89,7 +89,29 @@ class UserAuthorizationTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_change_another_users_role(): void
+    public function test_normalizes_email_when_creating_user(): void
+    {
+        $admin = User::factory()->create([
+            'role' => UserRole::Administrator,
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/users', [
+                'name'     => 'New Manager',
+                'email'    => '  MANAGER@EXAMPLE.COM  ',
+                'password' => 'password123',
+                'role'     => UserRole::Manager->value,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.email', 'manager@example.com');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'manager@example.com',
+            'role'  => 'manager',
+        ]);
+    }
+
+    public function test_allows_admin_to_change_another_users_role(): void
     {
         $admin = User::factory()->create([
             'role' => UserRole::Administrator,
@@ -112,7 +134,7 @@ class UserAuthorizationTest extends TestCase
         ]);
     }
 
-    public function test_admin_cannot_change_own_role(): void
+    public function test_rejects_admin_role_change_for_own_account(): void
     {
         $admin = User::factory()->create([
             'role' => UserRole::Administrator,
@@ -131,7 +153,7 @@ class UserAuthorizationTest extends TestCase
         ]);
     }
 
-    public function test_admin_cannot_assign_invalid_role(): void
+    public function test_rejects_assigning_invalid_user_role(): void
     {
         $admin = User::factory()->create([
             'role' => UserRole::Administrator,

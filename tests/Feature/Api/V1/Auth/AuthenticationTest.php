@@ -23,7 +23,7 @@ class AuthenticationTest extends TestCase
         return $this->withHeader('Origin', 'http://localhost');
     }
 
-    public function test_user_can_login_with_valid_credentials(): void
+    public function test_authenticates_user_with_valid_credentials(): void
     {
         $user = User::factory()->create([
             'email'    => 'test@example.com',
@@ -42,7 +42,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user, 'web');
     }
 
-    public function test_user_cannot_login_with_invalid_credentials(): void
+    public function test_rejects_invalid_login_credentials(): void
     {
         User::factory()->create([
             'email'    => 'test@example.com',
@@ -60,7 +60,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest('web');
     }
 
-    public function test_authenticated_user_can_login_again_as_another_user(): void
+    public function test_allows_authenticated_user_to_switch_accounts(): void
     {
         $firstUser = User::factory()->create();
 
@@ -85,7 +85,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($secondUser, 'web');
     }
 
-    public function test_user_can_logout_and_session_is_invalidated(): void
+    public function test_logs_out_user_and_invalidates_session(): void
     {
         $user = User::factory()->create();
 
@@ -107,13 +107,13 @@ class AuthenticationTest extends TestCase
         );
     }
 
-    public function test_guest_cannot_access_protected_routes(): void
+    public function test_rejects_unauthenticated_access_to_protected_routes(): void
     {
         $this->getJson('/api/v1/user')->assertUnauthorized();
         $this->getJson('/api/v1/categories')->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_access_protected_routes(): void
+    public function test_allows_authenticated_access_to_protected_routes(): void
     {
         $user = $this->authenticate();
 
