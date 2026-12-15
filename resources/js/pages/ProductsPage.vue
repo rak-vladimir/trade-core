@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 
+import { formatMoney, parseDecimal } from '@/utils/money';
+
 import { FilterParams, useFilter } from '@/composables/useFilter';
 import { getProducts } from '@/services/catalog';
 import { useCatalogStore } from '@/stores/catalog';
-import type { Category, Product } from '@/types/catalog';
-
-import i18n from '@/i18n';
 import Input from '@/components/form/Input.vue';
 import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
@@ -14,6 +13,8 @@ import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+
+import type { Category, Product } from '@/types/catalog';
 
 type ProductFilters = Record<string, unknown> & {
     category_id: number | null;
@@ -106,13 +107,10 @@ async function loadCategories(): Promise<void> {
 }
 
 function formatPrice(product: Product): string {
-    const currency = catalog.currenciesById.get(product.currency_id);
+    const amount = parseDecimal(product.price);
+    const currency = catalog.currenciesById.get(product.currency_id) ?? null;
 
-    const amount = new Intl.NumberFormat(i18n.global.locale.value, {
-        maximumFractionDigits: currency?.decimal_places ?? 2,
-    }).format(Number(product.price));
-
-    return currency ? `${amount} ${currency.symbol}` : amount;
+    return amount === null ? '—' : formatMoney(amount, currency);
 }
 
 onMounted(loadCategories);

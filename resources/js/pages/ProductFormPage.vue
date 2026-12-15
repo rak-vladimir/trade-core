@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { ApiError } from '@/services/api-errors';
 import { useForm } from '@/composables/useForm';
 import { getProduct } from '@/services/catalog';
 import { useCatalogStore } from '@/stores/catalog';
@@ -33,6 +34,7 @@ interface CategoryOption {
     id: number;
     name: string;
     depth: number;
+    is_active: boolean;
 }
 
 const route = useRoute();
@@ -66,6 +68,7 @@ const categoryOptions = computed<CategoryOption[]>(() => {
                 id: category.id,
                 name: category.name,
                 depth,
+                is_active: category.is_active,
             });
 
             append(category.children ?? [], depth + 1);
@@ -131,8 +134,10 @@ async function submit(): Promise<void> {
         }
 
         await router.push({ name: 'products' });
-    } catch {
-        error.value = 'saveError';
+    } catch (exception: unknown) {
+        if (!(exception instanceof ApiError && exception.status === 422 && exception.hasValidationErrors)) {
+            error.value = 'saveError';
+        }
     }
 }
 
@@ -173,7 +178,12 @@ onMounted(loadData);
                     <Field for="category_id" trans="fields.category" required>
                         <Select v-model="form.category_id" :placeholder="$t('fields.category')">
                             <template #options>
-                                <option v-for="category in categoryOptions" :key="category.id" :value="category.id">
+                                <option
+                                    v-for="category in categoryOptions"
+                                    :key="category.id"
+                                    :value="category.id"
+                                    :disabled="!category.is_active && category.id !== form.category_id"
+                                >
                                     {{ `${'— '.repeat(category.depth)}${category.name}` }}
                                 </option>
                             </template>

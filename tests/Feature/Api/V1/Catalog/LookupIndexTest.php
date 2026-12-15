@@ -11,7 +11,7 @@ class LookupIndexTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_cannot_get_units(): void
+    public function test_rejects_unauthenticated_unit_listing(): void
     {
         $this->unauthenticate();
 
@@ -19,7 +19,7 @@ class LookupIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_get_active_units(): void
+    public function test_returns_active_units_to_authenticated_user(): void
     {
         Unit::create([
             'code'           => 'piece',
@@ -47,7 +47,7 @@ class LookupIndexTest extends ApiTestCase
             ->assertJsonMissingPath('data.0.is_active');
     }
 
-    public function test_guest_cannot_get_currencies(): void
+    public function test_rejects_unauthenticated_currency_listing(): void
     {
         $this->unauthenticate();
 
@@ -55,7 +55,7 @@ class LookupIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_get_active_currencies(): void
+    public function test_returns_active_currencies_to_authenticated_user(): void
     {
         Currency::create([
             'code'           => 'USD',

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Api\V1\Catalog;
 
+use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +25,7 @@ class UpdateProductRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var \App\Models\Product $product */
+        /** @var Product $product */
         $product = $this->route('product');
 
         return [
@@ -32,10 +34,17 @@ class UpdateProductRequest extends FormRequest
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')
-                    ->where('is_active', true)
-                    ->whereNull('deleted_at'),
+                    ->where(function (Builder $query) use ($product): void {
+                        $query
+                            ->whereNull('deleted_at')
+                            ->where(function ($query) use ($product): void {
+                                $query
+                                    ->where('is_active', true)
+                                    ->orWhere('id', $product->category_id);
+                            });
+                    }),
             ],
-            'unit_id'     => [
+            'unit_id' => [
                 'sometimes',
                 'required',
                 'integer',
@@ -49,23 +58,23 @@ class UpdateProductRequest extends FormRequest
                 Rule::exists('currencies', 'id')
                     ->where('is_active', true),
             ],
-            'sku'         => [
+            'sku' => [
                 'sometimes',
                 'required',
                 'string',
                 'max:255',
                 Rule::unique('products', 'sku')->ignore($product->id),
             ],
-            'name'        => ['sometimes', 'required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
-            'price'       => [
+            'price' => [
                 'sometimes',
                 'required',
                 'numeric',
                 'gt:0',
                 'regex:/^\d{1,16}(?:\.\d{1,4})?$/',
             ],
-            'is_active'   => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

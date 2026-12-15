@@ -25,7 +25,7 @@ class ProductIndexTest extends ApiTestCase
         ]);
     }
 
-    public function test_guest_cannot_get_products(): void
+    public function test_rejects_unauthenticated_product_listing(): void
     {
         $this->unauthenticate();
 
@@ -33,7 +33,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_get_products(): void
+    public function test_returns_products_to_authenticated_user(): void
     {
         $this->getJson('/api/v1/products')
             ->assertOk()
@@ -44,7 +44,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_search_products_by_name(): void
+    public function test_searches_products_by_name(): void
     {
         Product::factory()->create([
             'name' => 'Wireless Keyboard',
@@ -68,7 +68,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_search_products_by_sku(): void
+    public function test_searches_products_by_sku(): void
     {
         Product::factory()->create([
             'name' => 'Wireless Keyboard',
@@ -92,7 +92,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_filter_products_by_category(): void
+    public function test_filters_products_by_category(): void
     {
         $category = Category::factory()->create([
             'name' => 'Electronics',
@@ -124,7 +124,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_filter_products_by_parent_category(): void
+    public function test_filters_products_by_parent_category(): void
     {
         $parentCategory = Category::factory()->create([
             'name' => 'Electronics',
@@ -157,7 +157,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_authenticated_user_can_filter_products_by_unit(): void
+    public function test_filters_products_by_unit(): void
     {
         $piece = Unit::query()->where('code', 'piece')->firstOrFail();
         $kilogram = Unit::query()->where('code', 'kilogram')->firstOrFail();
@@ -178,7 +178,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonMissing(['sku' => 'TEST-KILOGRAM-001']);
     }
 
-    public function test_authenticated_user_can_filter_products_by_currency(): void
+    public function test_filters_products_by_currency(): void
     {
         $kzt = Currency::query()->where('code', 'KZT')->firstOrFail();
         $usd = Currency::query()->where('code', 'USD')->firstOrFail();
@@ -199,7 +199,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonMissing(['sku' => 'TEST-USD-001']);
     }
 
-    public function test_authenticated_user_can_filter_products_by_active_status(): void
+    public function test_filters_products_by_active_status(): void
     {
         Product::factory()->create([
             'is_active' => true,
@@ -217,7 +217,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonMissing(['sku' => 'TEST-ACTIVE-001']);
     }
 
-    public function test_authenticated_user_can_sort_products_by_name(): void
+    public function test_sorts_products_by_name(): void
     {
         Product::factory()->create([
             'name' => 'Wireless Mouse',
@@ -235,7 +235,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonPath('data.1.name', 'Wireless Mouse');
     }
 
-    public function test_authenticated_user_can_paginate_products(): void
+    public function test_paginates_products(): void
     {
         Product::factory()->count(3)->create();
 
@@ -247,28 +247,28 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonPath('meta.last_page', 2);
     }
 
-    public function test_it_rejects_invalid_sort_parameter(): void
+    public function test_rejects_invalid_sort_parameter(): void
     {
         $this->getJson('/api/v1/products?sort=unknown')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('sort');
     }
 
-    public function test_it_rejects_invalid_sort_direction(): void
+    public function test_rejects_invalid_sort_direction(): void
     {
         $this->getJson('/api/v1/products?direction=random')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('direction');
     }
 
-    public function test_it_rejects_per_page_greater_than_100(): void
+    public function test_rejects_page_size_greater_than_100(): void
     {
         $this->getJson('/api/v1/products?per_page=101')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('per_page');
     }
 
-    public function test_filtering_by_category_excludes_products_from_inactive_children(): void
+    public function test_excludes_products_from_inactive_descendant_categories(): void
     {
         $parent = Category::factory()->create([
             'is_active' => true,
@@ -292,7 +292,7 @@ class ProductIndexTest extends ApiTestCase
             ]);
     }
 
-    public function test_it_rejects_inactive_category_filter(): void
+    public function test_rejects_inactive_category_filter(): void
     {
         $category = Category::factory()->create([
             'is_active' => false,
@@ -303,7 +303,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonValidationErrors('category_id');
     }
 
-    public function test_authenticated_user_can_sort_products_by_sku(): void
+    public function test_sorts_products_by_sku(): void
     {
         Product::factory()->create([
             'sku' => 'SKU-B',
@@ -319,7 +319,7 @@ class ProductIndexTest extends ApiTestCase
             ->assertJsonPath('data.1.sku', 'SKU-B');
     }
 
-    public function test_authenticated_user_can_sort_products_by_price(): void
+    public function test_sorts_products_by_price(): void
     {
         Product::factory()->create([
             'sku'   => 'PRICE-100',
@@ -338,7 +338,7 @@ class ProductIndexTest extends ApiTestCase
     }
 
 
-    public function test_product_resource_returns_reference_ids_instead_of_nested_resources(): void
+    public function test_returns_reference_ids_instead_of_nested_resources(): void
     {
         $category = Category::factory()->create();
         $unit = Unit::query()->where('code', 'piece')->firstOrFail();

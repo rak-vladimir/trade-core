@@ -15,9 +15,9 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
-        $categories = Category::query()->pluck('id', 'name');
-        $units = Unit::query()->pluck('id', 'code');
-        $currencies = Currency::query()->pluck('id', 'code');
+        $units = Unit::pluck('id', 'code');
+        $currencies = Currency::pluck('id', 'code');
+        $categories = Category::pluck('id', 'name');
 
         $products = [
             [
@@ -158,19 +158,25 @@ class ProductSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
-            Product::withTrashed()->updateOrCreate(
-                ['sku' => $product['sku']],
-                [
-                    'category_id' => $categories->get($product['category']),
-                    'unit_id'     => $units->get($product['unit']),
-                    'currency_id' => $currencies->get($product['currency']),
-                    'name'        => $product['name'],
-                    'description' => $product['description'],
-                    'price'       => $product['price'],
-                    'is_active'   => true,
-                    'deleted_at'  => null,
-                ],
-            );
+            $model = Product::withTrashed()
+                ->firstOrNew(['sku' => $product['sku']]);
+
+            $unitId = $model->exists && $model->hasInventoryHistory()
+                ? $model->unit_id
+                : $units->get($product['unit']);
+
+            $model->fill([
+                'category_id' => $categories->get($product['category']),
+                'unit_id'     => $unitId,
+                'currency_id' => $currencies->get($product['currency']),
+                'name'        => $product['name'],
+                'description' => $product['description'],
+                'price'       => $product['price'],
+                'is_active'   => true,
+            ]);
+
+            $model->deleted_at = null;
+            $model->save();
         }
     }
 }
