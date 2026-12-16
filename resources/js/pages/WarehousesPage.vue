@@ -7,6 +7,7 @@ import { deleteWarehouse, getWarehouses } from '@/services/warehouse';
 import { ApiError } from '@/services/api-errors';
 import type { Warehouse } from '@/types/warehouse';
 
+import { Pencil, Trash2 } from '@lucide/vue';
 import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -15,6 +16,7 @@ import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/form/Input.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+import FieldGroup from '@/components/form/FieldGroup.vue';
 
 interface WarehouseFilters extends Record<string, unknown> {
     is_active: number | null;
@@ -108,8 +110,8 @@ async function removeWarehouse(warehouse: Warehouse): Promise<void> {
             </Button>
         </div>
 
-        <Card class="space-y-4">
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card class="space-y-3 p-3">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <Field for="search" trans="fields.search">
                     <Input v-model="filter.search" type="search" :placeholder="$t('warehouses.searchPlaceholder')" autocomplete="off" />
                 </Field>
@@ -124,23 +126,25 @@ async function removeWarehouse(warehouse: Warehouse): Promise<void> {
                     </Select>
                 </Field>
 
-                <Field for="sort" trans="fields.sortBy">
-                    <Select id="sort" v-model="filter.sortBy">
-                        <template #options>
-                            <option value="name">{{ $t('fields.name') }}</option>
-                            <option value="code">{{ $t('fields.code') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                <FieldGroup>
+                    <Field for="sort" trans="fields.sortBy" class="flex-1">
+                        <Select v-model="filter.sortBy">
+                            <template #options>
+                                <option value="name">{{ $t('fields.name') }}</option>
+                                <option value="code">{{ $t('fields.code') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
 
-                <Field for="direction" trans="fields.sortDirection">
-                    <Select v-model="filter.sortDirection">
-                        <template #options>
-                            <option value="asc">{{ $t('common.ascending') }}</option>
-                            <option value="desc">{{ $t('common.descending') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                    <Field for="direction" trans="fields.sortDirection">
+                        <Select v-model="filter.sortDirection">
+                            <template #options>
+                                <option value="asc">{{ $t('common.ascending') }}</option>
+                                <option value="desc">{{ $t('common.descending') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
+                </FieldGroup>
             </div>
 
             <div class="flex justify-end">
@@ -167,8 +171,7 @@ async function removeWarehouse(warehouse: Warehouse): Promise<void> {
                             <th class="px-6 py-4">{{ $t('fields.name') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.address') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.status') }}</th>
-                            <th class="w-1p px-6 py-4 text-right">{{ $t('actions.edit') }}</th>
-                            <th class="w-1p px-6 py-4 text-right">{{ $t('actions.delete') }}</th>
+                            <th class="w-1pct px-6 py-4 text-right">{{ $t('fields.actions') }}</th>
                         </tr>
                     </thead>
 
@@ -192,38 +195,42 @@ async function removeWarehouse(warehouse: Warehouse): Promise<void> {
                                 </Badge>
                             </td>
 
-                            <td class="px-6 py-4 text-right">
-                                <Button
-                                    variant="secondary"
-                                    scale="sm"
-                                    :to="{ name: 'warehouses.edit', params: { id: warehouse.id } }"
-                                    :disabled="processingWarehouseId !== null"
-                                >
-                                    {{ $t('actions.edit') }}
-                                </Button>
-                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-end gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        scale="sm"
+                                        :to="{ name: 'warehouses.edit', params: { id: warehouse.id } }"
+                                        :disabled="processingWarehouseId !== null"
+                                        :aria-label="$t('actions.edit')"
+                                        :title="$t('actions.edit')"
+                                    >
+                                        <Pencil :size="16" />
+                                    </Button>
 
-                            <td class="px-6 py-4 text-right">
-                                <Button
-                                    variant="danger"
-                                    scale="sm"
-                                    :disabled="processingWarehouseId !== null"
-                                    :loading="processingWarehouseId === warehouse.id"
-                                    @click="removeWarehouse(warehouse)"
-                                >
-                                    {{ $t('actions.delete') }}
-                                </Button>
+                                    <Button
+                                        variant="danger"
+                                        scale="sm"
+                                        :disabled="processingWarehouseId !== null"
+                                        :loading="processingWarehouseId === warehouse.id"
+                                        :aria-label="$t('actions.delete')"
+                                        :title="$t('actions.delete')"
+                                        @click="removeWarehouse(warehouse)"
+                                    >
+                                        <Trash2 :size="16" />
+                                    </Button>
+                                </div>
                             </td>
                         </tr>
 
                         <tr v-if="!isLoading && warehouses.length === 0">
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('warehouses.empty') }}
                             </td>
                         </tr>
 
                         <tr v-if="isLoading && warehouses.length === 0">
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('common.loading') }}
                             </td>
                         </tr>

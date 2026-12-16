@@ -62,7 +62,7 @@ const describedBy = computed(() => {
         ids.push(hintId.value);
     }
 
-    if (invalid.value) {
+    if (showError.value) {
         ids.push(errorId.value);
     }
 

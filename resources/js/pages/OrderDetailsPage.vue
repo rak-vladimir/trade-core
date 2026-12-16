@@ -89,7 +89,7 @@ onMounted(loadOrder);
 </script>
 
 <template>
-    <section class="mx-auto w-full max-w-5xl space-y-6">
+    <section class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold">
@@ -165,49 +165,51 @@ onMounted(loadOrder);
                 </div>
             </Card>
 
-            <Card class="space-y-4">
-                <h2 class="font-semibold">
-                    {{ $t('orders.items') }}
-                </h2>
+            <Card class="overflow-hidden !p-0">
+                <div class="border-b border-gray-200 px-6 py-4">
+                    <h2 class="font-semibold">
+                        {{ $t('orders.items') }}
+                    </h2>
+                </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="border-b border-gray-200 bg-gray-50 text-xs text-gray-500 uppercase">
                             <tr>
-                                <th class="px-4 py-3">{{ $t('fields.product') }}</th>
-                                <th class="px-4 py-3 text-right">{{ $t('fields.quantity') }}</th>
-                                <th class="px-4 py-3 text-right">{{ $t('fields.price') }}</th>
-                                <th class="px-4 py-3 text-right">{{ $t('fields.totalAmount') }}</th>
+                                <th class="px-6 py-4">{{ $t('fields.product') }}</th>
+                                <th class="px-6 py-4 text-right">{{ $t('fields.quantity') }}</th>
+                                <th class="px-6 py-4 text-right">{{ $t('fields.price') }}</th>
+                                <th class="px-6 py-4 text-right">{{ $t('fields.totalAmount') }}</th>
                             </tr>
                         </thead>
 
                         <tbody class="divide-y divide-gray-100">
                             <tr v-for="item in order.items" :key="item.id">
-                                <td class="px-4 py-3">
+                                <td class="px-6 py-4">
                                     <p class="font-medium">{{ item.product.name }}</p>
                                     <p class="text-xs text-gray-500">{{ item.product.sku }}</p>
                                 </td>
 
-                                <td class="px-4 py-3 text-right tabular-nums">
+                                <td class="px-6 py-4 text-right tabular-nums">
                                     {{ formatQuantity(item.quantity, i18n.global.locale.value, item.product.unit.decimal_places) }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
                                     {{ formatAmount(item.unit_price) }}
                                 </td>
 
-                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap">
+                                <td class="px-6 py-4 text-right font-medium whitespace-nowrap">
                                     {{ formatAmount(item.total_price) }}
                                 </td>
                             </tr>
                         </tbody>
 
-                        <tfoot>
+                        <tfoot class="border-t border-gray-200">
                             <tr>
-                                <td colspan="3" class="px-4 py-4 text-right font-semibold">
+                                <td colspan="3" class="px-6 py-4 text-right font-semibold">
                                     {{ $t('fields.totalAmount') }}
                                 </td>
-                                <td class="px-4 py-4 text-right text-base font-semibold whitespace-nowrap">
+                                <td class="px-6 py-4 text-right text-base font-semibold whitespace-nowrap">
                                     {{ formatAmount(order.total_amount) }}
                                 </td>
                             </tr>

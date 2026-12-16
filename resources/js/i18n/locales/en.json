@@ -101,6 +101,7 @@
         "network": "Unable to connect to the server. Please check your connection."
     },
     "fields": {
+        "actions": "Actions",
         "name": "Name",
         "code": "Code",
         "address": "Address",
@@ -178,6 +179,14 @@
         "deleteConflict": "Cannot delete a warehouse that is used by stock, stock movements or orders.",
         "actionError": "Unable to perform the warehouse operation.",
         "searchPlaceholder": "Warehouse name or code"
+    },
+    "stocks": {
+        "title": "Stock balances",
+        "description": "Current product stock balances across warehouses",
+        "empty": "No stock balances found",
+        "loadError": "Unable to load stock balances",
+        "filtersLoadError": "Unable to load filter data",
+        "searchPlaceholder": "Product name or SKU"
     },
     "customers": {
         "title": "Customers",

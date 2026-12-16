@@ -107,7 +107,7 @@ onMounted(loadData);
 </script>
 
 <template>
-    <section class="mx-auto w-full max-w-3xl space-y-6">
+    <section class="space-y-6">
         <div>
             <h1 class="text-2xl font-semibold">
                 {{ $t(isEdit ? 'customers.editing' : 'customers.creation') }}

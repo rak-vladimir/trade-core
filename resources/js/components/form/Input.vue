@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, InputTypeHTMLAttribute } from 'vue';
+import { computed, type InputTypeHTMLAttribute } from 'vue';
 
 import { useFieldAttributes } from '@/composables/useFieldAttributes';
 import type { FormValue, Size } from '@/types/ui';

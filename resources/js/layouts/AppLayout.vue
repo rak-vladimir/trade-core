@@ -19,7 +19,9 @@ const isCatalogActive = computed(() =>
     ['products', 'products.create', 'products.edit', 'categories', 'categories.create', 'categories.edit'].includes(String(route.name)),
 );
 
-const isSalesActive = computed(() => ['orders', 'orders.create', 'customers', 'customers.create', 'customers.edit'].includes(String(route.name)));
+const isSalesActive = computed(() =>
+    ['orders', 'orders.create', 'customers', 'customers.create', 'customers.edit'].includes(String(route.name)),
+);
 
 function toggleMenu(menu: Exclude<Menu, null>): void {
     openMenu.value = openMenu.value === menu ? null : menu;
@@ -111,6 +113,15 @@ async function handleLogout(): Promise<void> {
                             active-class="bg-gray-100 text-gray-900"
                         >
                             {{ $t('navigation.warehouses') }}
+                        </RouterLink>
+
+                        <!-- Stocks -->
+                        <RouterLink
+                            :to="{ name: 'stocks' }"
+                            class="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            active-class="bg-gray-100 text-gray-900"
+                        >
+                            {{ $t('navigation.inventory') }}
                         </RouterLink>
 
                         <!-- Sales -->

@@ -6,12 +6,17 @@ import { formatMoney, parseDecimal } from '@/utils/money';
 import { FilterParams, useFilter } from '@/composables/useFilter';
 import { getProducts } from '@/services/catalog';
 import { useCatalogStore } from '@/stores/catalog';
-import Input from '@/components/form/Input.vue';
+
+import { Pencil } from '@lucide/vue';
 import Field from '@/components/form/Field.vue';
+import FieldGroup from '@/components/form/FieldGroup.vue';
+import Input from '@/components/form/Input.vue';
 import Select from '@/components/form/Select.vue';
+
+import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 
 import type { Category, Product } from '@/types/catalog';
@@ -134,8 +139,8 @@ onMounted(loadCategories);
             </Button>
         </div>
 
-        <Card class="space-y-4">
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card class="space-y-3 p-3">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <Field for="search" trans="fields.search">
                     <Input v-model="filter.search" type="search" :placeholder="$t('products.searchPlaceholder')" autocomplete="off" />
                 </Field>
@@ -150,25 +155,27 @@ onMounted(loadCategories);
                     </Select>
                 </Field>
 
-                <Field for="sort" trans="fields.sortBy">
-                    <Select v-model="filter.sortBy">
-                        <template #options>
-                            <option value="name">{{ $t('fields.name') }}</option>
-                            <option value="sku">{{ $t('fields.sku') }}</option>
-                            <option value="price">{{ $t('fields.price') }}</option>
-                            <option value="created_at">{{ $t('fields.createdAt') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                <FieldGroup>
+                    <Field for="sort" trans="fields.sortBy" class="flex-1">
+                        <Select v-model="filter.sortBy">
+                            <template #options>
+                                <option value="name">{{ $t('fields.name') }}</option>
+                                <option value="sku">{{ $t('fields.sku') }}</option>
+                                <option value="price">{{ $t('fields.price') }}</option>
+                                <option value="created_at">{{ $t('fields.createdAt') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
 
-                <Field for="direction" trans="fields.sortDirection">
-                    <Select v-model="filter.sortDirection">
-                        <template #options>
-                            <option value="asc">{{ $t('common.ascending') }}</option>
-                            <option value="desc">{{ $t('common.descending') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                    <Field for="direction" trans="fields.sortDirection">
+                        <Select v-model="filter.sortDirection">
+                            <template #options>
+                                <option value="asc">{{ $t('common.ascending') }}</option>
+                                <option value="desc">{{ $t('common.descending') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
+                </FieldGroup>
             </div>
 
             <div class="flex justify-end">
@@ -177,15 +184,15 @@ onMounted(loadCategories);
                 </Button>
             </div>
 
-            <p v-if="categoriesError" role="alert" class="text-sm text-red-600">
+            <Alert v-if="categoriesError" variant="danger">
                 {{ $t(`products.${categoriesError}`) }}
-            </p>
+            </Alert>
         </Card>
 
         <Card class="overflow-hidden !p-0">
-            <div v-if="error" role="alert" class="p-6 text-sm text-red-600">
+            <Alert v-if="error" variant="danger">
                 {{ $t(`products.${error}`) }}
-            </div>
+            </Alert>
 
             <div v-else class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
@@ -196,6 +203,9 @@ onMounted(loadCategories);
                             <th class="px-6 py-4">{{ $t('fields.category') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.price') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.status') }}</th>
+                            <th class="w-1pct px-6 py-4 text-right">
+                                {{ $t('fields.actions') }}
+                            </th>
                         </tr>
                     </thead>
 
@@ -206,9 +216,7 @@ onMounted(loadCategories);
                             </td>
 
                             <td class="px-6 py-4 font-medium text-gray-900">
-                                <RouterLink :to="{ name: 'products.edit', params: { id: product.id } }" class="hover:text-blue-600">
-                                    {{ product.name }}
-                                </RouterLink>
+                                {{ product.name }}
                             </td>
 
                             <td class="px-6 py-4 text-gray-600">
@@ -224,16 +232,28 @@ onMounted(loadCategories);
                                     {{ product.is_active ? $t('statuses.active') : $t('statuses.inactive') }}
                                 </Badge>
                             </td>
+
+                            <td class="px-6 py-4 text-right">
+                                <Button
+                                    variant="ghost"
+                                    scale="sm"
+                                    :to="{ name: 'products.edit', params: { id: product.id } }"
+                                    :aria-label="$t('actions.edit')"
+                                    :title="$t('actions.edit')"
+                                >
+                                    <Pencil :size="16" :stroke-width="1.8" />
+                                </Button>
+                            </td>
                         </tr>
 
                         <tr v-if="!isLoading && products.length === 0">
-                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('products.empty') }}
                             </td>
                         </tr>
 
                         <tr v-if="isLoading && products.length === 0">
-                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('common.loading') }}
                             </td>
                         </tr>

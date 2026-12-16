@@ -5,6 +5,7 @@ import { useFilter } from '@/composables/useFilter';
 import { getCustomers, setCustomerActive } from '@/services/sales';
 import type { Customer } from '@/types/sales';
 
+import { Pencil } from '@lucide/vue';
 import Field from '@/components/form/Field.vue';
 import Input from '@/components/form/Input.vue';
 import Select from '@/components/form/Select.vue';
@@ -13,6 +14,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+import FieldGroup from '@/components/form/FieldGroup.vue';
 
 interface CustomerFilters extends Record<string, unknown> {
     is_active: string | null;
@@ -100,8 +102,8 @@ async function toggleCustomerActive(customer: Customer): Promise<void> {
             </Button>
         </div>
 
-        <Card class="space-y-4">
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card class="space-y-3 p-3">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <Field for="search" trans="fields.search">
                     <Input v-model="filter.search" type="search" :placeholder="$t('customers.searchPlaceholder')" autocomplete="off" />
                 </Field>
@@ -116,23 +118,25 @@ async function toggleCustomerActive(customer: Customer): Promise<void> {
                     </Select>
                 </Field>
 
-                <Field for="sort" trans="fields.sortBy">
-                    <Select v-model="filter.sortBy">
-                        <template #options>
-                            <option value="name">{{ $t('fields.name') }}</option>
-                            <option value="created_at">{{ $t('fields.createdAt') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                <FieldGroup>
+                    <Field for="sort" trans="fields.sortBy" class="flex-1">
+                        <Select v-model="filter.sortBy">
+                            <template #options>
+                                <option value="name">{{ $t('fields.name') }}</option>
+                                <option value="created_at">{{ $t('fields.createdAt') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
 
-                <Field for="direction" trans="fields.sortDirection">
-                    <Select v-model="filter.sortDirection">
-                        <template #options>
-                            <option value="asc">{{ $t('common.ascending') }}</option>
-                            <option value="desc">{{ $t('common.descending') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                    <Field for="direction" trans="fields.sortDirection">
+                        <Select v-model="filter.sortDirection">
+                            <template #options>
+                                <option value="asc">{{ $t('common.ascending') }}</option>
+                                <option value="desc">{{ $t('common.descending') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
+                </FieldGroup>
             </div>
 
             <div class="flex justify-end">
@@ -159,7 +163,7 @@ async function toggleCustomerActive(customer: Customer): Promise<void> {
                             <th class="px-6 py-4">{{ $t('fields.email') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.phone') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.status') }}</th>
-                            <th class="w-1p px-6 py-4 text-right">{{ $t('actions.edit') }}</th>
+                            <th class="w-1pct px-6 py-4 text-right">{{ $t('fields.actions') }}</th>
                         </tr>
                     </thead>
 
@@ -195,15 +199,19 @@ async function toggleCustomerActive(customer: Customer): Promise<void> {
                                 </div>
                             </td>
 
-                            <td class="px-6 py-4 text-right">
-                                <Button
-                                    variant="secondary"
-                                    scale="sm"
-                                    :to="{ name: 'customers.edit', params: { id: customer.id } }"
-                                    :disabled="processingCustomerId !== null"
-                                >
-                                    {{ $t('actions.edit') }}
-                                </Button>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-end gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        scale="sm"
+                                        :to="{ name: 'customers.edit', params: { id: customer.id } }"
+                                        :disabled="processingCustomerId !== null"
+                                        :aria-label="$t('actions.edit')"
+                                        :title="$t('actions.edit')"
+                                    >
+                                        <Pencil :size="16" :stroke-width="1.8" />
+                                    </Button>
+                                </div>
                             </td>
                         </tr>
 

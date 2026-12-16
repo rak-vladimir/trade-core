@@ -17,6 +17,7 @@ import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import { formatMoney, parseDecimal } from '@/utils/money';
+import FieldGroup from '@/components/form/FieldGroup.vue';
 
 interface OrderFilters extends Record<string, unknown> {
     customer_id: number | null;
@@ -141,8 +142,8 @@ onMounted(loadFilters);
             </Button>
         </div>
 
-        <Card class="space-y-4">
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card class="space-y-3 p-3">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <Field for="search" trans="fields.search">
                     <Input v-model="filter.search" type="search" :placeholder="$t('orders.searchPlaceholder')" autocomplete="off" />
                 </Field>
@@ -188,25 +189,27 @@ onMounted(loadFilters);
                     <Input v-model="filter.filters.date_to" type="date" />
                 </Field>
 
-                <Field for="sort" trans="fields.sortBy">
-                    <Select v-model="filter.sortBy">
-                        <template #options>
-                            <option value="number">{{ $t('fields.number') }}</option>
-                            <option value="status">{{ $t('fields.status') }}</option>
-                            <option value="total_amount">{{ $t('fields.totalAmount') }}</option>
-                            <option value="created_at">{{ $t('fields.createdAt') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                <FieldGroup>
+                    <Field for="sort" trans="fields.sortBy" class="flex-1">
+                        <Select v-model="filter.sortBy">
+                            <template #options>
+                                <option value="number">{{ $t('fields.number') }}</option>
+                                <option value="status">{{ $t('fields.status') }}</option>
+                                <option value="total_amount">{{ $t('fields.totalAmount') }}</option>
+                                <option value="created_at">{{ $t('fields.createdAt') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
 
-                <Field for="direction" trans="fields.sortDirection">
-                    <Select v-model="filter.sortDirection">
-                        <template #options>
-                            <option value="asc">{{ $t('common.ascending') }}</option>
-                            <option value="desc">{{ $t('common.descending') }}</option>
-                        </template>
-                    </Select>
-                </Field>
+                    <Field for="direction" trans="fields.sortDirection">
+                        <Select v-model="filter.sortDirection">
+                            <template #options>
+                                <option value="asc">{{ $t('common.ascending') }}</option>
+                                <option value="desc">{{ $t('common.descending') }}</option>
+                            </template>
+                        </Select>
+                    </Field>
+                </FieldGroup>
             </div>
 
             <p v-if="filtersError" role="alert" class="text-sm text-red-600">

@@ -7,7 +7,7 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-.w-1p {
+.w-1pct {
     width: 1%;
 }
 
@@ -49,7 +49,7 @@
         @apply border border-gray-300 bg-white text-gray-700;
 
         &:not(:disabled):not([aria-disabled='true']):hover {
-            @apply bg-gray-400;
+            @apply bg-gray-100;
         }
     }
 
@@ -65,7 +65,7 @@
         @apply bg-transparent text-gray-600;
 
         &:not(:disabled):not([aria-disabled='true']):hover {
-            @apply bg-gray-100 text-gray-800;
+            @apply bg-gray-200 text-gray-800;
         }
     }
 
@@ -188,7 +188,7 @@
         bg-white text-gray-900 shadow-sm outline-none transition-colors
         placeholder:text-gray-400
         hover:border-gray-400
-        focus:border-sky-500 focus:ring-2 focus:ring-sky-500/75
+        focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20
         disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500
         dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100
         dark:placeholder:text-gray-500
@@ -268,6 +268,14 @@
             :is(.input, .select, .textarea) {
                 @apply rounded-l-none;
             }
+        }
+    }
+
+    .field-group-full {
+        @apply col-span-full;
+
+        & > .field {
+            @apply min-w-0 flex-1;
         }
     }
 

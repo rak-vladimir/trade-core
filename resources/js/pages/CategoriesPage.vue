@@ -7,9 +7,11 @@ import { deleteCategory, getCategories, setCategoryActive } from '@/services/cat
 import { ApiError } from '@/services/api-errors';
 import type { Category } from '@/types/catalog';
 
+import { Pencil, Trash2 } from '@lucide/vue';
 import Field from '@/components/form/Field.vue';
 import Input from '@/components/form/Input.vue';
 import Select from '@/components/form/Select.vue';
+
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
@@ -140,8 +142,8 @@ async function removeCategory(category: Category): Promise<void> {
             </Button>
         </div>
 
-        <Card class="space-y-4">
-            <div class="grid gap-4 md:grid-cols-2">
+        <Card class="space-y-3 p-3">
+            <div class="grid gap-3 md:grid-cols-2">
                 <Field for="category-search" trans="fields.search">
                     <Input v-model="filter.search" type="search" :placeholder="$t('categories.searchPlaceholder')" autocomplete="off" />
                 </Field>
@@ -179,8 +181,7 @@ async function removeCategory(category: Category): Promise<void> {
                         <tr>
                             <th class="px-6 py-4">{{ $t('fields.name') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.status') }}</th>
-                            <th class="w-1p px-6 py-4">{{ $t('actions.edit') }}</th>
-                            <th class="w-1p px-6 py-4">{{ $t('actions.delete') }}</th>
+                            <th class="w-1pct px-6 py-4 text-right">{{ $t('fields.actions') }}</th>
                         </tr>
                     </thead>
 
@@ -210,38 +211,42 @@ async function removeCategory(category: Category): Promise<void> {
                                 </div>
                             </td>
 
-                            <td class="px-6 py-4 text-right">
-                                <Button
-                                    variant="secondary"
-                                    scale="sm"
-                                    :to="{ name: 'categories.edit', params: { id: category.id } }"
-                                    :disabled="processingCategoryId !== null"
-                                >
-                                    {{ $t('actions.edit') }}
-                                </Button>
-                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-end gap-1">
+                                    <Button
+                                        variant="ghost"
+                                        scale="sm"
+                                        :to="{ name: 'categories.edit', params: { id: category.id } }"
+                                        :disabled="processingCategoryId !== null"
+                                        :aria-label="$t('actions.edit')"
+                                        :title="$t('actions.edit')"
+                                    >
+                                        <Pencil :size="16" />
+                                    </Button>
 
-                            <td class="px-6 py-4 text-right">
-                                <Button
-                                    variant="danger"
-                                    scale="sm"
-                                    :disabled="processingCategoryId !== null"
-                                    :loading="processingCategoryId === category.id"
-                                    @click="removeCategory(category)"
-                                >
-                                    {{ $t('actions.delete') }}
-                                </Button>
+                                    <Button
+                                        variant="danger"
+                                        scale="sm"
+                                        :disabled="processingCategoryId !== null"
+                                        :loading="processingCategoryId === category.id"
+                                        :aria-label="$t('actions.delete')"
+                                        :title="$t('actions.delete')"
+                                        @click="removeCategory(category)"
+                                    >
+                                        <Trash2 :size="16" />
+                                    </Button>
+                                </div>
                             </td>
                         </tr>
 
                         <tr v-if="!isLoading && categoryRows.length === 0">
-                            <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="3" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('categories.empty') }}
                             </td>
                         </tr>
 
                         <tr v-if="isLoading && categoryRows.length === 0">
-                            <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="3" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('common.loading') }}
                             </td>
                         </tr>
