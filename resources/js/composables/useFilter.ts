@@ -81,13 +81,23 @@ function isEqual(left: unknown, right: unknown): boolean {
         return left.length === right.length && left.every((value, index) => isEqual(value, right[index]));
     }
 
-    if (left !== null && right !== null && typeof left === 'object' && typeof right === 'object' && !Array.isArray(left) && !Array.isArray(right)) {
+    if (
+        left !== null &&
+        right !== null &&
+        typeof left === 'object' &&
+        typeof right === 'object' &&
+        !Array.isArray(left) &&
+        !Array.isArray(right)
+    ) {
         const leftRecord = left as Record<string, unknown>;
         const rightRecord = right as Record<string, unknown>;
         const leftKeys = Object.keys(leftRecord);
         const rightKeys = Object.keys(rightRecord);
 
-        return leftKeys.length === rightKeys.length && leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]));
+        return (
+            leftKeys.length === rightKeys.length &&
+            leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]))
+        );
     }
 
     return false;
