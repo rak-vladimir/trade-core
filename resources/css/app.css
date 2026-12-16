@@ -13,7 +13,6 @@
 
 @layer components {
     /* Control scales */
-
     .control-sm {
         @apply px-2 py-1.5 text-xs;
     }
@@ -27,7 +26,6 @@
     }
 
     /* Buttons */
-
     .btn {
         @apply inline-flex cursor-pointer items-center justify-center gap-2
         rounded-lg font-medium transition-colors
@@ -88,7 +86,6 @@
     }
 
     /* Toggle */
-
     .toggle-label {
         @apply inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-700;
     }
@@ -121,7 +118,6 @@
     }
 
     /* Switch */
-
     .toggle-switch-input {
         @apply sr-only;
     }
@@ -181,7 +177,6 @@
     }
 
     /* Form controls */
-
     .label {
         @apply mb-1.5 block text-sm font-medium text-gray-700;
     }
@@ -223,12 +218,108 @@
         @apply border-red-500 focus:border-red-500 focus:ring-red-500/10;
     }
 
-    .field-error {
-        @apply mt-1 text-sm text-red-600;
+    /* Field */
+    .field {
+        @apply relative min-w-0;
+
+        & > .label {
+            @apply mb-1 pl-1.5;
+        }
+    }
+
+    .field-hint {
+        @apply text-sm;
+    }
+
+    /* Field scale: affects label, hint and controls inside Field */
+    .field-sm {
+        & > .label,
+        & > .field-hint {
+            @apply text-xs;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-2 py-1.5 text-xs;
+        }
+    }
+
+    .field-lg {
+        & > .label,
+        & > .field-hint {
+            @apply text-base;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-4 py-3 text-base;
+        }
+    }
+
+    /* FieldGroup */
+    .field-group {
+        @apply flex w-full flex-nowrap;
+
+        & > .field:not(:last-child) {
+            :is(.input, .select, .textarea) {
+                @apply rounded-r-none;
+            }
+        }
+
+        & > .field:not(:first-child) {
+            :is(.input, .select, .textarea) {
+                @apply rounded-l-none;
+            }
+        }
+    }
+
+    /* FieldGroup scale: affects nested Field labels, hints and controls */
+    .field-group-sm {
+        & .field > .label,
+        & .field > .field-hint {
+            @apply text-xs;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-2 py-1.5 text-xs;
+        }
+    }
+
+    .field-group-lg {
+        & .field > .label,
+        & .field > .field-hint {
+            @apply text-base;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-4 py-3 text-base;
+        }
+    }
+
+    /* Explicit Field scale overrides FieldGroup scale */
+    .field-group-sm .field.field-sm,
+    .field-group-lg .field.field-sm {
+        & > .label,
+        & > .field-hint {
+            @apply text-xs;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-2 py-1.5 text-xs;
+        }
+    }
+
+    .field-group-sm .field.field-lg,
+    .field-group-lg .field.field-lg {
+        & > .label,
+        & > .field-hint {
+            @apply text-base;
+        }
+
+        & :is(.input, .select, .textarea) {
+            @apply px-4 py-3 text-base;
+        }
     }
 
     /* Cards */
-
     .card {
         @apply rounded-xl border border-gray-200 bg-white p-6 shadow-sm;
     }
@@ -250,7 +341,6 @@
     }
 
     /* Badges */
-
     .badge {
         @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
     }
@@ -273,7 +363,6 @@
 
 
     /* Alerts */
-
     .alert {
         @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm;
     }

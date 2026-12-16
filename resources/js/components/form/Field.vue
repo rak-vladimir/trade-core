@@ -2,6 +2,7 @@
 import { computed, inject, provide, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import type { Size } from '@/types/ui';
 import { getError } from './utils';
 import { FIELD_CONTEXT_KEY, FORM_CONTEXT_KEY } from './context';
 
@@ -15,6 +16,7 @@ interface Props {
     required?: boolean;
     hint?: string;
     error?: string | string[];
+    scale?: Size;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -33,6 +35,7 @@ const errorId = computed(() => `${fieldId.value}-error`);
 
 const errorKey = computed(() => props.name ?? props.for);
 const error = computed(() => props.error ?? (errorKey.value && form ? getError(form.errors, errorKey.value) : undefined));
+
 const errorMessages = computed(() => {
     if (Array.isArray(error.value)) {
         return error.value;
@@ -40,13 +43,16 @@ const errorMessages = computed(() => {
 
     return error.value ? [error.value] : [];
 });
+
 const errorMessage = computed(() => errorMessages.value[0]);
 const invalid = computed(() => errorMessages.value.length > 0);
 
 const errorDismissed = ref(false);
+
 watch(error, () => {
     errorDismissed.value = false;
 });
+
 const showError = computed(() => invalid.value && !errorDismissed.value);
 
 const describedBy = computed(() => {
@@ -74,7 +80,7 @@ provide(FIELD_CONTEXT_KEY, {
 </script>
 
 <template>
-    <div class="relative min-w-0">
+    <div class="field" :class="props.scale && props.scale !== 'md' ? `field-${props.scale}` : null">
         <label v-if="label ?? trans" :for="fieldId" class="label">
             {{ label ?? t(trans ?? '') }}
 
@@ -83,7 +89,7 @@ provide(FIELD_CONTEXT_KEY, {
 
         <slot :input-id="fieldId" :described-by="describedBy" :invalid="invalid" />
 
-        <p v-if="hint" :id="hintId" class="mt-1 text-sm text-gray-500">
+        <p v-if="hint" :id="hintId" class="field-hint mt-1 text-gray-500">
             {{ hint }}
         </p>
 
