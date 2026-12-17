@@ -1,10 +1,18 @@
-import type { Product } from '@/types/catalog';
+import type { Product, Unit } from '@/types/catalog';
 import type { Warehouse } from '@/types/warehouse';
+
+export type StockWarehouse = Pick<Warehouse, 'id' | 'name'>;
+
+export type StockUnit = Pick<Unit, 'id' | 'code' | 'decimal_places'>;
+
+export type StockProduct = Pick<Product, 'id' | 'sku' | 'name' | 'unit_id'> & {
+    unit: StockUnit;
+};
 
 export interface Stock {
     id: number;
-    warehouse: Warehouse;
-    product: Product;
+    warehouse: StockWarehouse;
+    product: StockProduct;
     quantity: string;
     created_at: string;
     updated_at: string;

@@ -16,7 +16,11 @@ class StockController extends Controller
     public function index(IndexStockRequest $request): AnonymousResourceCollection
     {
         $stocks = Stock::query()
-            ->with(['warehouse', 'product'])
+            ->with([
+                'warehouse:id,name',
+                'product:id,sku,name,unit_id',
+                'product.unit:id,code,decimal_places',
+            ])
             ->when(
                 $request->filled('warehouse_id'),
                 fn($query) => $query->where('warehouse_id', $request->integer('warehouse_id')),

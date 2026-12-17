@@ -28,9 +28,9 @@ class CategoryService
         $query = Category::query();
 
         if (isset($filters['search']) && trim($filters['search']) !== '') {
-            $search = '%' . mb_strtolower(trim($filters['search'])) . '%';
+            $search = trim($filters['search']);
 
-            $query->whereRaw('LOWER(name) LIKE ?', [$search]);
+            $query->whereLike('name', "%{$search}%");
         }
 
         if (array_key_exists('is_active', $filters)) {

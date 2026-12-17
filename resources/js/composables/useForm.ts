@@ -1,8 +1,9 @@
-import { reactive, toRaw, watch } from 'vue';
+import { reactive, watch } from 'vue';
 import type { AxiosProgressEvent, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import api from '@/services/api';
 import { ApiError } from '@/services/api-errors';
+import { cloneDeep, isEqual } from '@/utils/object';
 
 export type FormMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export type FormErrors = Record<string, string | string[]>;
@@ -52,77 +53,6 @@ export interface FormState<T extends object> {
 
 export type Form<T extends object> = T & FormState<T>;
 
-function clone<T>(value: T): T {
-    function unwrap(current: unknown, seen: WeakMap<object, unknown>): unknown {
-        const raw = toRaw(current);
-
-        if (raw === null || typeof raw !== 'object') {
-            return raw;
-        }
-
-        if (raw instanceof Date) {
-            return new Date(raw.getTime());
-        }
-
-        if (typeof Blob !== 'undefined' && raw instanceof Blob) {
-            return raw;
-        }
-
-        const cached = seen.get(raw);
-
-        if (cached !== undefined) {
-            return cached;
-        }
-
-        const result: unknown[] | Record<string, unknown> = Array.isArray(raw) ? [] : {};
-
-        seen.set(raw, result);
-
-        for (const key of Object.keys(raw)) {
-            (result as Record<string, unknown>)[key] = unwrap((raw as Record<string, unknown>)[key], seen);
-        }
-
-        return result;
-    }
-
-    return structuredClone(unwrap(value, new WeakMap())) as T;
-}
-
-function isEqual(left: unknown, right: unknown): boolean {
-    if (Object.is(left, right)) {
-        return true;
-    }
-
-    if (left instanceof Date && right instanceof Date) {
-        return left.getTime() === right.getTime();
-    }
-
-    if (Array.isArray(left) && Array.isArray(right)) {
-        return left.length === right.length && left.every((value, index) => isEqual(value, right[index]));
-    }
-
-    if (
-        left !== null &&
-        right !== null &&
-        typeof left === 'object' &&
-        typeof right === 'object' &&
-        !Array.isArray(left) &&
-        !Array.isArray(right)
-    ) {
-        const leftRecord = left as Record<string, unknown>;
-        const rightRecord = right as Record<string, unknown>;
-        const leftKeys = Object.keys(leftRecord);
-        const rightKeys = Object.keys(rightRecord);
-
-        return (
-            leftKeys.length === rightKeys.length &&
-            leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]))
-        );
-    }
-
-    return false;
-}
-
 function normalizeErrors(errors: Record<string, string | string[]>): FormErrors {
     return Object.fromEntries(
         Object.entries(errors).map(([field, messages]) => [field, Array.isArray(messages) ? [...messages] : messages]),
@@ -130,7 +60,7 @@ function normalizeErrors(errors: Record<string, string | string[]>): FormErrors 
 }
 
 export function useForm<T extends object>(initialData: T): Form<T> {
-    const defaults = clone(initialData);
+    const defaults = cloneDeep(initialData);
 
     let transformData: FormTransform<T> = (data) => data;
     let abortController: AbortController | null = null;
@@ -138,7 +68,7 @@ export function useForm<T extends object>(initialData: T): Form<T> {
     let activeRequestId = 0;
 
     const form = reactive({
-        ...clone(defaults),
+        ...cloneDeep(defaults),
 
         isDirty: false,
         errors: {} as FormErrors,
@@ -149,7 +79,7 @@ export function useForm<T extends object>(initialData: T): Form<T> {
         recentlySuccessful: false,
 
         data(): T {
-            return clone(
+            return cloneDeep(
                 Object.fromEntries(Object.keys(defaults).map((key) => [key, (this as unknown as Record<string, unknown>)[key]])) as T,
             );
         },
@@ -178,13 +108,15 @@ export function useForm<T extends object>(initialData: T): Form<T> {
 
         reset(...fields: (keyof T)[]) {
             if (fields.length === 0) {
-                Object.assign(this, clone(defaults));
+                Object.assign(this, cloneDeep(defaults));
             } else {
                 for (const field of fields) {
                     const key = String(field);
 
                     if (Object.hasOwn(defaults, key)) {
-                        (this as unknown as Record<string, unknown>)[key] = clone((defaults as unknown as Record<string, unknown>)[key]);
+                        (this as unknown as Record<string, unknown>)[key] = cloneDeep(
+                            (defaults as unknown as Record<string, unknown>)[key],
+                        );
                     }
                 }
             }

@@ -6,7 +6,6 @@ use App\Models\Product;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
-use Illuminate\Validation\ValidationException;
 
 class QuantityDecimalPlaces implements ValidationRule
 {
@@ -15,43 +14,28 @@ class QuantityDecimalPlaces implements ValidationRule
     ) {}
 
     /**
-     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
+     * @param Closure(string, ?string=): PotentiallyTranslatedString $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            return;
+        }
+
         $product = $this->resolveProduct();
 
-        if (! $product) {
+        if (!$product) {
             return;
         }
 
         $decimalPlaces = $product->unit->decimal_places;
-        $fraction = explode('.', (string) $value, 2)[1] ?? '';
+        $fraction = explode('.', (string)$value, 2)[1] ?? '';
         $actualPlaces = strlen(rtrim($fraction, '0'));
 
         if ($actualPlaces > $decimalPlaces) {
             $fail(__('validation.quantity_decimal_places', [
                 'decimal_places' => $decimalPlaces,
             ]));
-        }
-    }
-
-    public function validateOrFail(string $attribute, mixed $value): void
-    {
-        $messages = [];
-
-        $this->validate(
-            $attribute,
-            $value,
-            static function (string $message) use (&$messages): void {
-                $messages[] = $message;
-            },
-        );
-
-        if ($messages !== []) {
-            throw ValidationException::withMessages([
-                $attribute => $messages,
-            ]);
         }
     }
 
@@ -62,9 +46,9 @@ class QuantityDecimalPlaces implements ValidationRule
         }
 
         if (
-            ! is_int($this->product)
+            !is_int($this->product)
             && (
-                ! is_string($this->product)
+                !is_string($this->product)
                 || filter_var($this->product, FILTER_VALIDATE_INT) === false
             )
         ) {
@@ -73,6 +57,6 @@ class QuantityDecimalPlaces implements ValidationRule
 
         return Product::query()
             ->with('unit:id,decimal_places')
-            ->find((int) $this->product);
+            ->find((int)$this->product);
     }
 }

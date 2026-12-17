@@ -5,7 +5,7 @@ import { useFilter } from '@/composables/useFilter';
 import { getProducts } from '@/services/catalog';
 import { getWarehouses } from '@/services/warehouse';
 import { getStocks } from '@/services/stock';
-import { useCatalogStore } from '@/stores/catalog';
+import { formatQuantity } from '@/utils/quantity';
 
 import type { Product } from '@/types/catalog';
 import type { Stock } from '@/types/stock';
@@ -30,8 +30,6 @@ let requestId = 0;
 const stocks = ref<Stock[]>([]);
 const warehouses = ref<Warehouse[]>([]);
 const products = ref<Product[]>([]);
-
-const catalog = useCatalogStore();
 
 const isLoading = ref(false);
 const error = ref(false);
@@ -85,7 +83,6 @@ async function loadFilterOptions(): Promise<void> {
         const [warehouseResponse, productResponse] = await Promise.all([
             getWarehouses({ per_page: 100, sort: 'name', direction: 'asc' }),
             getProducts({ per_page: 100, sort: 'name', direction: 'asc' }),
-            catalog.load(),
         ]);
 
         warehouses.value = warehouseResponse.data;
@@ -93,14 +90,6 @@ async function loadFilterOptions(): Promise<void> {
     } catch {
         filtersError.value = true;
     }
-}
-
-function formatQuantity(stock: Stock): string {
-    const unit = catalog.unitsById.get(stock.product.unit_id);
-
-    return Number(stock.quantity).toLocaleString(undefined, {
-        maximumFractionDigits: unit?.decimal_places ?? 4,
-    });
 }
 
 onMounted(loadFilterOptions);
@@ -211,9 +200,9 @@ onMounted(loadFilterOptions);
                             </td>
 
                             <td class="px-6 py-4 text-right font-medium tabular-nums">
-                                {{ formatQuantity(stock) }}
+                                {{ formatQuantity(stock.quantity, stock.product.unit.decimal_places) }}
                                 <span class="ml-1 text-gray-500">
-                                    {{ catalog.unitsById.get(stock.product.unit_id)?.code ?? '' }}
+                                    {{ $t(`units.${stock.product.unit.code}.name`) }}
                                 </span>
                             </td>
                         </tr>

@@ -40,8 +40,24 @@ class StockIndexTest extends ApiTestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $stock->id)
             ->assertJsonPath('data.0.warehouse.id', $stock->warehouse_id)
+            ->assertJsonPath('data.0.warehouse.name', $stock->warehouse->name)
             ->assertJsonPath('data.0.product.id', $stock->product_id)
-            ->assertJsonPath('data.0.quantity', $stock->quantity);
+            ->assertJsonPath('data.0.product.sku', $stock->product->sku)
+            ->assertJsonPath('data.0.product.name', $stock->product->name)
+            ->assertJsonPath('data.0.product.unit_id', $stock->product->unit_id)
+            ->assertJsonPath('data.0.product.unit.id', $stock->product->unit_id)
+            ->assertJsonPath('data.0.product.unit.code', $stock->product->unit->code)
+            ->assertJsonPath(
+                'data.0.product.unit.decimal_places',
+                $stock->product->unit->decimal_places,
+            )
+            ->assertJsonPath('data.0.quantity', $stock->quantity)
+            ->assertJsonMissingPath('data.0.warehouse.code')
+            ->assertJsonMissingPath('data.0.warehouse.address')
+            ->assertJsonMissingPath('data.0.product.description')
+            ->assertJsonMissingPath('data.0.product.price')
+            ->assertJsonMissingPath('data.0.product.is_active')
+            ->assertJsonMissingPath('data.0.product.unit.is_active');
     }
 
     public function test_filters_stocks_by_warehouse(): void

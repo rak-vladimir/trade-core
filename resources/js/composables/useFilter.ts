@@ -1,4 +1,6 @@
-import { reactive, toRaw, watch } from 'vue';
+import { reactive, watch } from 'vue';
+
+import { cloneDeep, isEqual } from '@/utils/object';
 
 export type SortDirection = 'asc' | 'desc';
 export type FilterParams = Record<string, unknown>;
@@ -36,73 +38,6 @@ export interface FilterState<TFilters extends FilterParams> {
 
 export type Filter<TFilters extends FilterParams> = FilterData<TFilters> & FilterState<TFilters>;
 
-function clone<T>(value: T): T {
-    function unwrap(current: unknown, seen: WeakMap<object, unknown>): unknown {
-        const raw = toRaw(current);
-
-        if (raw === null || typeof raw !== 'object') {
-            return raw;
-        }
-
-        if (raw instanceof Date) {
-            return new Date(raw.getTime());
-        }
-
-        const cached = seen.get(raw);
-
-        if (cached !== undefined) {
-            return cached;
-        }
-
-        const result: unknown[] | Record<string, unknown> = Array.isArray(raw) ? [] : {};
-
-        seen.set(raw, result);
-
-        for (const key of Object.keys(raw)) {
-            (result as Record<string, unknown>)[key] = unwrap((raw as Record<string, unknown>)[key], seen);
-        }
-
-        return result;
-    }
-
-    return structuredClone(unwrap(value, new WeakMap())) as T;
-}
-
-function isEqual(left: unknown, right: unknown): boolean {
-    if (Object.is(left, right)) {
-        return true;
-    }
-
-    if (left instanceof Date && right instanceof Date) {
-        return left.getTime() === right.getTime();
-    }
-
-    if (Array.isArray(left) && Array.isArray(right)) {
-        return left.length === right.length && left.every((value, index) => isEqual(value, right[index]));
-    }
-
-    if (
-        left !== null &&
-        right !== null &&
-        typeof left === 'object' &&
-        typeof right === 'object' &&
-        !Array.isArray(left) &&
-        !Array.isArray(right)
-    ) {
-        const leftRecord = left as Record<string, unknown>;
-        const rightRecord = right as Record<string, unknown>;
-        const leftKeys = Object.keys(leftRecord);
-        const rightKeys = Object.keys(rightRecord);
-
-        return (
-            leftKeys.length === rightKeys.length &&
-            leftKeys.every((key) => Object.hasOwn(rightRecord, key) && isEqual(leftRecord[key], rightRecord[key]))
-        );
-    }
-
-    return false;
-}
-
 export function useFilter<TFilters extends FilterParams = FilterParams>(options: UseFilterOptions<TFilters> = {}): Filter<TFilters> {
     const initialData: FilterData<TFilters> = {
         search: options.initialSearch ?? '',
@@ -110,13 +45,13 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
         perPage: options.initialPerPage ?? 15,
         sortBy: options.initialSortBy ?? null,
         sortDirection: options.initialSortDirection ?? 'asc',
-        filters: clone((options.initialFilters ?? {}) as TFilters),
+        filters: cloneDeep((options.initialFilters ?? {}) as TFilters),
     };
 
-    const defaults = clone(initialData);
+    const defaults = cloneDeep(initialData);
 
     const filter = reactive({
-        ...clone(initialData),
+        ...cloneDeep(initialData),
 
         isDirty: false,
 
@@ -131,7 +66,7 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
         },
 
         data(): FilterData<TFilters> {
-            return clone({
+            return cloneDeep({
                 search: this.search,
                 page: this.page,
                 perPage: this.perPage,
@@ -146,10 +81,10 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
                 Object.assign(defaults, this.data());
             } else if (typeof fieldOrData === 'string') {
                 Object.assign(defaults, {
-                    [fieldOrData]: clone(value),
+                    [fieldOrData]: cloneDeep(value),
                 });
             } else {
-                Object.assign(defaults, clone(fieldOrData));
+                Object.assign(defaults, cloneDeep(fieldOrData));
             }
 
             this.isDirty = !isEqual(this.data(), defaults);
@@ -160,7 +95,7 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
         reset(...fields: (keyof FilterData<TFilters>)[]) {
             applyChanges(() => {
                 if (fields.length === 0) {
-                    Object.assign(this, clone(defaults));
+                    Object.assign(this, cloneDeep(defaults));
                 } else {
                     for (const field of fields) {
                         if (field === 'filters') {
@@ -168,9 +103,9 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
                                 delete this.filters[filterKey];
                             });
 
-                            Object.assign(this.filters, clone(defaults.filters));
+                            Object.assign(this.filters, cloneDeep(defaults.filters));
                         } else {
-                            (this as unknown as Record<string, unknown>)[field] = clone(defaults[field]);
+                            (this as unknown as Record<string, unknown>)[field] = cloneDeep(defaults[field]);
                         }
                     }
                 }
@@ -183,7 +118,7 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
     const typedFilter = filter as unknown as Filter<TFilters>;
 
     let isUpdating = false;
-    let previousData = clone(initialData);
+    let previousData = cloneDeep(initialData);
     let previousQueryParams: FilterParams | null = null;
 
     function getFilterCriteria(data: FilterData<TFilters>) {
@@ -214,7 +149,7 @@ export function useFilter<TFilters extends FilterParams = FilterParams>(options:
 
         typedFilter.isDirty = !isEqual(currentData, defaults);
 
-        const currentQueryParams = clone(typedFilter.queryParams);
+        const currentQueryParams = cloneDeep(typedFilter.queryParams);
         const queryChanged = previousQueryParams === null || !isEqual(currentQueryParams, previousQueryParams);
 
         previousData = currentData;

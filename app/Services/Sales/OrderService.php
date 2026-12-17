@@ -7,9 +7,11 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Rules\PositiveQuantity;
 use App\Rules\QuantityDecimalPlaces;
 use App\Services\Inventory\StockMovementService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -90,18 +92,15 @@ readonly class OrderService
                 $product = $products->get($productId);
                 $quantity = (string)$item['quantity'];
 
-                if (preg_match('/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/', $quantity) !== 1) {
-                    throw ValidationException::withMessages([
-                        "items.{$index}.quantity" => [__('validation.numeric', [
-                            'attribute' => "items.{$index}.quantity",
-                        ])],
-                    ]);
-                }
-
-                new QuantityDecimalPlaces($product)->validateOrFail(
-                    "items.{$index}.quantity",
-                    $quantity,
-                );
+                Validator::make(
+                    ['items' => [$index => ['quantity' => $quantity]]],
+                    [
+                        "items.{$index}.quantity" => [
+                            new PositiveQuantity,
+                            new QuantityDecimalPlaces($product),
+                        ],
+                    ],
+                )->validate();
 
                 $totalPrice = bcround(
                     bcmul($quantity, $product->price, 8),

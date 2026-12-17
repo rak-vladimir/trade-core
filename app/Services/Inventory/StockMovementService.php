@@ -6,8 +6,10 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Rules\PositiveQuantity;
 use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class StockMovementService
@@ -31,9 +33,7 @@ class StockMovementService
         ): StockMovement {
             $product = $this->lockActiveProduct($productId);
 
-            $this->validatePositiveQuantity($quantity);
-
-            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
+            $this->validateQuantity($product, $quantity);
 
             $this->lockActiveWarehouses([
                 $warehouseId => 'to_warehouse_id',
@@ -67,12 +67,13 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            Product::query()
+            $product = Product::query()
+                ->with('unit:id,decimal_places')
                 ->whereKey($productId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->validatePositiveQuantity($quantity);
+            $this->validateQuantity($product, $quantity);
 
             return $this->increaseStockAndCreateMovement(
                 $productId,
@@ -106,9 +107,7 @@ class StockMovementService
         ): StockMovement {
             $product = $this->lockActiveProduct($productId);
 
-            $this->validatePositiveQuantity($quantity, $errorField);
-
-            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
+            $this->validateQuantity($product, $quantity, $errorField);
 
             $this->lockActiveWarehouses([
                 $warehouseId => 'from_warehouse_id',
@@ -175,9 +174,7 @@ class StockMovementService
         ): StockMovement {
             $product = $this->lockActiveProduct($productId);
 
-            $this->validatePositiveQuantity($quantity);
-
-            new QuantityDecimalPlaces($product)->validateOrFail('quantity', $quantity);
+            $this->validateQuantity($product, $quantity);
 
             // Склады блокируются в стабильном порядке по ID.
             $this->lockActiveWarehouses([
@@ -351,21 +348,18 @@ class StockMovementService
         );
     }
 
-    private function validatePositiveQuantity(string $quantity, string $field = 'quantity'): void
+    private function validateQuantity(
+        Product $product,
+        string  $quantity,
+        string  $field = 'quantity',
+    ): void
     {
-        if (preg_match('/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/', $quantity) !== 1) {
-            throw ValidationException::withMessages([
-                $field => [__('validation.numeric', ['attribute' => $field])],
-            ]);
-        }
-
-        if (bccomp($quantity, '0', 4) <= 0) {
-            throw ValidationException::withMessages([
-                $field => [__('validation.gt.numeric', [
-                    'attribute' => $field,
-                    'value' => 0,
-                ])],
-            ]);
-        }
+        Validator::make(
+            [$field => $quantity],
+            [$field => [
+                new PositiveQuantity,
+                new QuantityDecimalPlaces($product),
+            ]],
+        )->validate();
     }
 }

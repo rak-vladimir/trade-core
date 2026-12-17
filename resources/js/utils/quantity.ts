@@ -1,8 +1,10 @@
+import i18n from '@/i18n';
+
 export function getQuantityStep(decimalPlaces: number): number {
     return 10 ** -decimalPlaces;
 }
 
-export function formatQuantity(quantity: string, locale: string, decimalPlaces = 0): string {
+export function formatQuantity(quantity: string, decimalPlaces = 0, locale: string = i18n.global.locale.value): string {
     const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(quantity);
 
     if (!match) {

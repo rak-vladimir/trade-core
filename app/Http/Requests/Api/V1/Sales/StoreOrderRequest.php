@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Sales;
 
 use App\Models\Product;
+use App\Rules\PositiveQuantity;
 use App\Rules\QuantityDecimalPlaces;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -69,9 +70,7 @@ class StoreOrderRequest extends FormRequest
 
             'items.*.quantity' => [
                 'required',
-                'numeric',
-                'gt:0',
-                'regex:/^\d{1,16}(?:\.\d{1,4})?$/',
+                new PositiveQuantity,
             ],
         ];
     }

@@ -312,4 +312,42 @@ class StockMovementServiceTest extends TestCase
             'product_id' => $product->id,
         ]);
     }
+
+    public function test_restore_for_cancelled_order_rejects_quantity_exceeding_product_unit_precision(): void
+    {
+        $user = User::factory()->create();
+
+        $product = Product::factory()
+            ->withUnitDecimalPlaces(2)
+            ->create();
+
+        $warehouse = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->restoreForCancelledOrder(
+                $product->id,
+                $warehouse->id,
+                '1.251',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
 }
