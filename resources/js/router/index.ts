@@ -18,120 +18,148 @@ const router = createRouter({
             component: () => import('@/pages/LoginPage.vue'),
             meta: { guestOnly: true },
         },
+
+        // Users
         {
             path: '/users',
-            name: 'users',
-            component: () => import('@/pages/UsersPage.vue'),
             meta: { requiresAuth: true, requiresAdmin: true },
+            children: [
+                {
+                    path: '',
+                    name: 'users',
+                    component: () => import('@/pages/UsersPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'users.create',
+                    component: () => import('@/pages/UserFormPage.vue'),
+                },
+            ],
+        },
+
+        // Sales
+        {
+            path: '/orders',
+            meta: { requiresAuth: true, menuGroup: 'sales' },
+            children: [
+                {
+                    path: '',
+                    name: 'orders',
+                    component: () => import('@/pages/OrdersPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'orders.create',
+                    component: () => import('@/pages/OrderFormPage.vue'),
+                },
+                {
+                    path: ':id',
+                    name: 'orders.show',
+                    component: () => import('@/pages/OrderDetailsPage.vue'),
+                },
+            ],
         },
         {
-            path: '/users/create',
-            name: 'users.create',
-            component: () => import('@/pages/UserFormPage.vue'),
-            meta: { requiresAuth: true, requiresAdmin: true },
+            path: '/customers',
+            meta: { requiresAuth: true, menuGroup: 'sales' },
+            children: [
+                {
+                    path: '',
+                    name: 'customers',
+                    component: () => import('@/pages/CustomersPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'customers.create',
+                    component: () => import('@/pages/CustomerFormPage.vue'),
+                },
+                {
+                    path: ':id/edit',
+                    name: 'customers.edit',
+                    component: () => import('@/pages/CustomerFormPage.vue'),
+                },
+            ],
         },
+
+        // Inventory
         {
             path: '/warehouses',
-            name: 'warehouses',
-            component: () => import('@/pages/WarehousesPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/warehouses/create',
-            name: 'warehouses.create',
-            component: () => import('@/pages/WarehouseFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/warehouses/:id/edit',
-            name: 'warehouses.edit',
-            component: () => import('@/pages/WarehouseFormPage.vue'),
-            meta: { requiresAuth: true },
+            meta: { requiresAuth: true, menuGroup: 'inventory' },
+            children: [
+                {
+                    path: '',
+                    name: 'warehouses',
+                    component: () => import('@/pages/WarehousesPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'warehouses.create',
+                    component: () => import('@/pages/WarehouseFormPage.vue'),
+                },
+                {
+                    path: ':id/edit',
+                    name: 'warehouses.edit',
+                    component: () => import('@/pages/WarehouseFormPage.vue'),
+                },
+            ],
         },
         {
             path: '/stocks',
             name: 'stocks',
             component: () => import('@/pages/StocksPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/products',
-            name: 'products',
-            component: () => import('@/pages/ProductsPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/products/create',
-            name: 'products.create',
-            component: () => import('@/pages/ProductFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/products/:id/edit',
-            name: 'products.edit',
-            component: () => import('@/pages/ProductFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/categories',
-            name: 'categories',
-            component: () => import('@/pages/CategoriesPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/categories/create',
-            name: 'categories.create',
-            component: () => import('@/pages/CategoryFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/categories/:id/edit',
-            name: 'categories.edit',
-            component: () => import('@/pages/CategoryFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/customers',
-            name: 'customers',
-            component: () => import('@/pages/CustomersPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/customers/create',
-            name: 'customers.create',
-            component: () => import('@/pages/CustomerFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/customers/:id/edit',
-            name: 'customers.edit',
-            component: () => import('@/pages/CustomerFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/orders',
-            name: 'orders',
-            component: () => import('@/pages/OrdersPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/orders/create',
-            name: 'orders.create',
-            component: () => import('@/pages/OrderFormPage.vue'),
-            meta: { requiresAuth: true },
-        },
-        {
-            path: '/orders/:id',
-            name: 'orders.show',
-            component: () => import('@/pages/OrderDetailsPage.vue'),
-            meta: { requiresAuth: true },
+            meta: { requiresAuth: true, menuGroup: 'inventory' },
         },
         {
             path: '/stock-movements',
             name: 'stock-movements',
             component: () => import('@/pages/StockMovementsPage.vue'),
-            meta: { requiresAuth: true },
+            meta: { requiresAuth: true, menuGroup: 'inventory' },
         },
+
+        // Catalog
+        {
+            path: '/products',
+            meta: { requiresAuth: true, menuGroup: 'catalog' },
+            children: [
+                {
+                    path: '',
+                    name: 'products',
+                    component: () => import('@/pages/ProductsPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'products.create',
+                    component: () => import('@/pages/ProductFormPage.vue'),
+                },
+                {
+                    path: ':id/edit',
+                    name: 'products.edit',
+                    component: () => import('@/pages/ProductFormPage.vue'),
+                },
+            ],
+        },
+        {
+            path: '/categories',
+            meta: { requiresAuth: true, menuGroup: 'catalog' },
+            children: [
+                {
+                    path: '',
+                    name: 'categories',
+                    component: () => import('@/pages/CategoriesPage.vue'),
+                },
+                {
+                    path: 'create',
+                    name: 'categories.create',
+                    component: () => import('@/pages/CategoryFormPage.vue'),
+                },
+                {
+                    path: ':id/edit',
+                    name: 'categories.edit',
+                    component: () => import('@/pages/CategoryFormPage.vue'),
+                },
+            ],
+        },
+
         {
             path: '/:pathMatch(.*)*',
             name: 'not-found',

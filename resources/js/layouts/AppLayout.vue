@@ -15,17 +15,11 @@ const auth = useAuthStore();
 const currentLocale = computed(() => i18n.global.locale.value);
 const openMenu = ref<Menu>(null);
 
-const isSalesActive = computed(() =>
-    ['orders', 'orders.create', 'orders.show', 'customers', 'customers.create', 'customers.edit'].includes(String(route.name)),
-);
+const isSalesActive = computed(() => route.matched.some((record) => record.meta.menuGroup === 'sales'));
 
-const isInventoryActive = computed(() =>
-    ['warehouses', 'warehouses.create', 'warehouses.edit', 'stocks', 'stock-movements'].includes(String(route.name)),
-);
+const isInventoryActive = computed(() => route.matched.some((record) => record.meta.menuGroup === 'inventory'));
 
-const isCatalogActive = computed(() =>
-    ['products', 'products.create', 'products.edit', 'categories', 'categories.create', 'categories.edit'].includes(String(route.name)),
-);
+const isCatalogActive = computed(() => route.matched.some((record) => record.meta.menuGroup === 'catalog'));
 
 function toggleMenu(menu: Exclude<Menu, null>): void {
     openMenu.value = openMenu.value === menu ? null : menu;
