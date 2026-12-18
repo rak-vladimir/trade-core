@@ -3,11 +3,12 @@ import { onMounted, ref } from 'vue';
 
 import type { FilterParams } from '@/composables/useFilter';
 import { useFilter } from '@/composables/useFilter';
-import { getCustomers, getOrders } from '@/services/sales';
-import { getWarehouses } from '@/services/warehouse';
 import type { Customer, Order, OrderStatus } from '@/types/sales';
 import type { Warehouse } from '@/types/warehouse';
-import i18n from '@/i18n';
+import { getCustomers, getOrders } from '@/services/sales';
+import { getWarehouses } from '@/services/warehouse';
+import { formatDate } from '@/utils/date';
+import { formatMoneyValue } from '@/utils/money';
 
 import Field from '@/components/form/Field.vue';
 import Input from '@/components/form/Input.vue';
@@ -16,7 +17,6 @@ import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Pagination from '@/components/ui/Pagination.vue';
-import { formatMoney, parseDecimal } from '@/utils/money';
 import FieldGroup from '@/components/form/FieldGroup.vue';
 
 interface OrderFilters extends Record<string, unknown> {
@@ -97,19 +97,6 @@ async function loadFilters(): Promise<void> {
     }
 }
 
-function formatAmount(order: Order): string {
-    const amount = parseDecimal(order.total_amount);
-
-    return amount === null ? '—' : formatMoney(amount, order.currency);
-}
-
-function formatDate(date: string): string {
-    return new Intl.DateTimeFormat(i18n.global.locale.value, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(date));
-}
-
 function statusVariant(status: OrderStatus): 'success' | 'danger' | 'warning' {
     switch (status) {
         case 'shipped':
@@ -174,6 +161,7 @@ onMounted(loadFilters);
                     <Select v-model="filter.filters.status">
                         <template #options>
                             <option :value="null">{{ $t('common.all') }}</option>
+                            <option value="draft">{{ $t('statuses.draft') }}</option>
                             <option value="confirmed">{{ $t('statuses.confirmed') }}</option>
                             <option value="shipped">{{ $t('statuses.shipped') }}</option>
                             <option value="cancelled">{{ $t('statuses.cancelled') }}</option>
@@ -258,7 +246,7 @@ onMounted(loadFilters);
                             </td>
 
                             <td class="px-6 py-4 whitespace-nowrap">
-                                {{ formatAmount(order) }}
+                                {{ formatMoneyValue(order.total_amount, order.currency) }}
                             </td>
 
                             <td class="px-6 py-4">

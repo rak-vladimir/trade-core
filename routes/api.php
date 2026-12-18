@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Catalog\CategoryController;
 use App\Http\Controllers\Api\V1\Catalog\CurrencyController;
 use App\Http\Controllers\Api\V1\Catalog\ProductController;
 use App\Http\Controllers\Api\V1\Catalog\UnitController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\Sales\CustomerController;
 use App\Http\Controllers\Api\V1\Sales\OrderController;
 use App\Http\Controllers\Api\V1\Stock\ProductStockBalanceController;
@@ -33,6 +34,9 @@ Route::prefix('v1')
             });
 
             Route::post('/logout', [AuthenticatedSessionController::class, 'destroy']);
+
+            Route::get('/dashboard', DashboardController::class)
+                ->name('dashboard');
 
             Route::apiResource('categories', CategoryController::class);
 
@@ -71,11 +75,16 @@ Route::prefix('v1')
                 ->prefix('orders')
                 ->controller(OrderController::class)
                 ->group(function (): void {
-                    Route::get('', 'index')->name('index');
-                    Route::post('', 'store')->name('store');
-                    Route::get('/{order}', 'show')->name('show');
-                    Route::post('/{order}/ship', 'ship')->name('ship');
-                    Route::post('/{order}/cancel', 'cancel')->name('cancel');
+                    Route::get('', 'index')
+                        ->name('index');
+                    Route::post('', 'store')
+                        ->name('store');
+                    Route::get('/{order}', 'show')
+                        ->name('show');
+                    Route::post('/{order}/ship', 'ship')
+                        ->name('ship');
+                    Route::post('/{order}/cancel', 'cancel')
+                        ->name('cancel');
                 });
 
             Route::middleware('can:manage-users')->group(function (): void {

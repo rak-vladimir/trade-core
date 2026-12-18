@@ -19,7 +19,7 @@ export interface CustomerData {
     is_active: boolean;
 }
 
-export type OrderStatus = 'confirmed' | 'shipped' | 'cancelled';
+export type OrderStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled';
 
 export interface OrderItem {
     id: number;
