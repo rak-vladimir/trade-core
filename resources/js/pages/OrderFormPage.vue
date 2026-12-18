@@ -11,10 +11,12 @@ import { useForm } from '@/composables/useForm';
 import { getProducts } from '@/services/catalog';
 import { getCustomers } from '@/services/sales';
 import { getWarehouses } from '@/services/warehouse';
+import { getStocks } from '@/services/stock';
 
 import type { Product } from '@/types/catalog';
 import type { Customer } from '@/types/sales';
 import type { Warehouse } from '@/types/warehouse';
+import type { Stock } from '@/types/stock';
 
 import Field from '@/components/form/Field.vue';
 import Form from '@/components/form/Form.vue';
@@ -47,6 +49,36 @@ const error = ref<'loadError' | 'saveError' | null>(null);
 const customers = ref<Customer[]>([]);
 const warehouses = ref<Warehouse[]>([]);
 const products = ref<Product[]>([]);
+const stocks = ref<Stock[]>([]);
+const stocksLoading = ref(false);
+const stockLoadError = ref(false);
+
+const availableProducts = computed(() =>
+    products.value.filter((product) =>
+        stocks.value.some((stock) => stock.product.id === product.id && (parseDecimal(stock.quantity) ?? 0n) > 0n),
+    ),
+);
+
+function getAvailableQuantity(productId: number | null): string {
+    if (productId === null) {
+        return '0';
+    }
+
+    return stocks.value.find((stock) => stock.product.id === productId)?.quantity ?? '0';
+}
+
+const hasInsufficientStock = computed(() =>
+    form.items.some((item) => {
+        if (item.product_id === null) {
+            return false;
+        }
+
+        const quantity = parseDecimal(item.quantity);
+        const available = parseDecimal(getAvailableQuantity(item.product_id));
+
+        return quantity === null || quantity <= 0n || available === null || quantity > available;
+    }),
+);
 
 let nextItemKey = 0;
 
@@ -107,6 +139,67 @@ const currency = computed(() => {
     return product ? (catalog.currenciesById.get(product.currency_id) ?? null) : null;
 });
 
+async function changeWarehouse(warehouseId: number | null, confirmMessage: (count: number) => string): Promise<void> {
+    if (warehouseId === form.warehouse_id || stocksLoading.value || warehouseId === null) {
+        return;
+    }
+
+    stocksLoading.value = true;
+    stockLoadError.value = false;
+
+    try {
+        const params = {
+            warehouse_id: warehouseId,
+            per_page: 100,
+        };
+
+        const firstResponse = await getStocks(params);
+        const nextStocks = [...firstResponse.data];
+
+        for (let page = firstResponse.meta.current_page + 1; page <= firstResponse.meta.last_page; page++) {
+            const response = await getStocks({ ...params, page });
+            nextStocks.push(...response.data);
+        }
+
+        const positiveStocks = nextStocks.filter((stock) => (parseDecimal(stock.quantity) ?? 0n) > 0n);
+
+        const unavailableItems = form.items.filter((item) => {
+            if (item.product_id === null) {
+                return false;
+            }
+
+            const stock = positiveStocks.find((entry) => entry.product.id === item.product_id);
+            const quantity = parseDecimal(item.quantity);
+            const available = parseDecimal(stock?.quantity ?? '0');
+
+            return quantity === null || available === null || quantity > available;
+        });
+
+        if (unavailableItems.length > 0 && !window.confirm(confirmMessage(unavailableItems.length))) {
+            return;
+        }
+
+        if (unavailableItems.length > 0) {
+            const unavailableKeys = new Set(unavailableItems.map((item) => item.key));
+
+            form.items = form.items.filter((item) => !unavailableKeys.has(item.key));
+
+            if (form.items.length === 0) {
+                form.items.push(createOrderItem());
+            }
+
+            form.clearErrors('items');
+        }
+
+        stocks.value = positiveStocks;
+        form.warehouse_id = warehouseId;
+    } catch {
+        stockLoadError.value = true;
+    } finally {
+        stocksLoading.value = false;
+    }
+}
+
 function addItem(): void {
     form.items.push(createOrderItem());
 }
@@ -141,7 +234,14 @@ async function loadData(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-    if (isLoading.value || error.value === 'loadError' || form.processing || hasMixedCurrencies.value) {
+    if (
+        isLoading.value ||
+        error.value === 'loadError' ||
+        form.processing ||
+        hasMixedCurrencies.value ||
+        hasInsufficientStock.value ||
+        !form.warehouse_id
+    ) {
         return;
     }
 
@@ -205,7 +305,14 @@ onMounted(loadData);
                         </Field>
 
                         <Field for="warehouse_id" trans="fields.warehouse" required>
-                            <Select v-model="form.warehouse_id" :placeholder="$t('fields.warehouse')">
+                            <Select
+                                :model-value="form.warehouse_id"
+                                :placeholder="$t('fields.warehouse')"
+                                :disabled="stocksLoading"
+                                @update:model-value="
+                                    changeWarehouse($event as number | null, (count) => $t('orders.warehouseChangeConfirm', { count }))
+                                "
+                            >
                                 <template #options>
                                     <option v-for="warehouse in warehouses" :key="warehouse.id" :value="warehouse.id">
                                         {{ warehouse.code }} — {{ warehouse.name }}
@@ -213,6 +320,10 @@ onMounted(loadData);
                                 </template>
                             </Select>
                         </Field>
+
+                        <Alert v-if="stockLoadError" variant="danger">
+                            {{ $t('orders.stockLoadError') }}
+                        </Alert>
                     </div>
 
                     <div class="space-y-4">
@@ -232,10 +343,14 @@ onMounted(loadData);
                             class="grid items-end gap-3 rounded-lg border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_150px_auto]"
                         >
                             <Field :for="`items.${index}.product`" trans="fields.product" required>
-                                <Select v-model="item.product_id" :placeholder="$t('fields.product')">
+                                <Select
+                                    v-model="item.product_id"
+                                    :placeholder="$t('fields.product')"
+                                    :disabled="!form.warehouse_id || stocksLoading"
+                                >
                                     <template #options>
                                         <option
-                                            v-for="product in products"
+                                            v-for="product in availableProducts"
                                             :key="product.id"
                                             :value="product.id"
                                             :disabled="
@@ -244,7 +359,7 @@ onMounted(loadData);
                                                 )
                                             "
                                         >
-                                            {{ product.sku }} — {{ product.name }}
+                                            {{ product.sku }} — {{ product.name }} ({{ getAvailableQuantity(product.id) }})
                                         </option>
                                     </template>
                                 </Select>
@@ -255,7 +370,7 @@ onMounted(loadData);
                                     v-model="item.quantity"
                                     type="number"
                                     :min="quantitySteps[index]"
-                                    max="9999999999999999.9999"
+                                    :max="getAvailableQuantity(item.product_id)"
                                     :step="quantitySteps[index]"
                                 />
                             </Field>
@@ -282,6 +397,10 @@ onMounted(loadData);
 
                         <Alert v-if="hasMixedCurrencies" variant="danger">
                             {{ $t('orders.mixedCurrenciesError') }}
+                        </Alert>
+
+                        <Alert v-if="hasInsufficientStock" variant="danger">
+                            {{ $t('orders.insufficientStockError') }}
                         </Alert>
 
                         <div v-if="!hasMixedCurrencies" class="flex justify-end border-t border-gray-200 pt-4">
@@ -313,7 +432,13 @@ onMounted(loadData);
                         <Button
                             type="submit"
                             :loading="form.processing"
-                            :disabled="form.processing || hasMixedCurrencies || form.items.some((item) => !item.product_id)"
+                            :disabled="
+                                form.processing ||
+                                !form.warehouse_id ||
+                                hasMixedCurrencies ||
+                                hasInsufficientStock ||
+                                form.items.some((item) => !item.product_id)
+                            "
                         >
                             {{ $t('orders.create') }}
                         </Button>

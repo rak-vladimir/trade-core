@@ -225,7 +225,10 @@
         "cancel": "Cancel order",
         "notFound": "Order not found",
         "actionError": "Unable to perform the order operation",
-        "cancelConfirm": "Are you sure you want to cancel this order? The reserved stock will be restored."
+        "cancelConfirm": "Are you sure you want to cancel this order? The reserved stock will be restored.",
+        "warehouseChangeConfirm": "Some order items are unavailable in the selected warehouse or have insufficient stock. Remove {count} item(s) and change the warehouse?",
+        "stockLoadError": "Unable to load stock for the selected warehouse. Please try again.",
+        "insufficientStockError": "The requested quantity exceeds the available stock."
     },
     "stockMovements": {
         "title": "Stock movements",
