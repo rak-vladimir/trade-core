@@ -5,17 +5,20 @@ import { getCurrentUser, login, logout } from '@/services/auth';
 import { ApiError } from '@/services/api-errors';
 import { useAuthStore } from '../auth';
 
+import type { AuthenticatedUser } from '@/types/api';
+
 vi.mock('@/services/auth', () => ({
     getCurrentUser: vi.fn(),
     login: vi.fn(),
     logout: vi.fn(),
 }));
 
-const user = {
+const user: AuthenticatedUser = {
     id: 1,
     name: 'John Doe',
     email: 'john@example.com',
     email_verified_at: null,
+    role: 'admin',
 };
 
 describe('auth store', () => {
