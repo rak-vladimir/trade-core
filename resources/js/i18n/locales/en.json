@@ -153,6 +153,7 @@
         "formDescription": "Enter the new user's details and assign a role.",
         "selectRole": "Select a role",
         "saveError": "Unable to create user",
+        "roleUpdateError": "Unable to update user role",
         "roles": {
             "admin": "Administrator",
             "manager": "Manager"

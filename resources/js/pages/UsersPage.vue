@@ -1,20 +1,45 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import { useFilter } from '@/composables/useFilter';
-import { getUsers } from '@/services/users';
 import type { User } from '@/types/users';
+import type { FormValue } from '@/types/ui';
+
+import { useFilter } from '@/composables/useFilter';
+import { getUsers, updateUserRole } from '@/services/users';
 import { formatDate } from '@/utils/date';
+import { useAuthStore } from '@/stores/auth';
 
 import Pagination from '@/components/ui/Pagination.vue';
 import Alert from '@/components/ui/Alert.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
+import Select from '@/components/form/Select.vue';
 
 const users = ref<User[]>([]);
 const isLoading = ref(false);
 const error = ref(false);
+const auth = useAuthStore();
+
+const processingUserId = ref<number | null>(null);
+const actionError = ref(false);
+
+async function changeUserRole(user: User, value: FormValue | undefined): Promise<void> {
+    if (processingUserId.value !== null || user.id === auth.user?.id || (value !== 'admin' && value !== 'manager') || user.role === value) {
+        return;
+    }
+
+    processingUserId.value = user.id;
+    actionError.value = false;
+
+    try {
+        await updateUserRole(user.id, value);
+        user.role = value;
+    } catch {
+        actionError.value = true;
+    } finally {
+        processingUserId.value = null;
+    }
+}
 
 let requestId = 0;
 
@@ -78,6 +103,10 @@ async function loadUsers(params: Record<string, unknown>): Promise<void> {
             </Alert>
 
             <div v-else class="overflow-x-auto">
+                <Alert v-if="actionError" variant="danger" class="m-4">
+                    {{ $t('users.roleUpdateError') }}
+                </Alert>
+
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-gray-200 bg-gray-50 text-xs text-gray-500 uppercase">
                         <tr>
@@ -99,9 +128,16 @@ async function loadUsers(params: Record<string, unknown>): Promise<void> {
                             </td>
 
                             <td class="px-6 py-4">
-                                <Badge :variant="user.role === 'admin' ? 'primary' : 'success'">
-                                    {{ $t(`users.roles.${user.role}`) }}
-                                </Badge>
+                                <Select
+                                    :model-value="user.role"
+                                    :disabled="processingUserId !== null || user.id === auth.user?.id"
+                                    @update:model-value="changeUserRole(user, $event)"
+                                >
+                                    <template #options>
+                                        <option value="admin">{{ $t('users.roles.admin') }}</option>
+                                        <option value="manager">{{ $t('users.roles.manager') }}</option>
+                                    </template>
+                                </Select>
                             </td>
 
                             <td class="px-6 py-4 text-gray-600">
