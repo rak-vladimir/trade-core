@@ -227,6 +227,16 @@ async function handleLogout(): Promise<void> {
                                 </RouterLink>
                             </div>
                         </div>
+
+                        <!-- Users-->
+                        <RouterLink
+                            v-if="auth.user?.role === 'admin'"
+                            :to="{ name: 'users' }"
+                            class="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                            active-class="bg-gray-100 text-gray-900"
+                        >
+                            {{ $t('navigation.users') }}
+                        </RouterLink>
                     </template>
 
                     <span class="mr-2 text-sm text-gray-500">

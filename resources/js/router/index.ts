@@ -19,6 +19,12 @@ const router = createRouter({
             meta: { guestOnly: true },
         },
         {
+            path: '/users',
+            name: 'users',
+            component: () => import('@/pages/UsersPage.vue'),
+            meta: { requiresAuth: true, requiresAdmin: true },
+        },
+        {
             path: '/warehouses',
             name: 'warehouses',
             component: () => import('@/pages/WarehousesPage.vue'),
@@ -150,6 +156,10 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.guestOnly && auth.isAuthenticated) {
+        return { name: 'dashboard' };
+    }
+
+    if (to.meta.requiresAdmin && auth.user?.role !== 'admin') {
         return { name: 'dashboard' };
     }
 
