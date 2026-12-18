@@ -5,6 +5,10 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+.mcp.json
+boost.json
+/.claude
+/.junie
 /.codex
 /.cursor/
 /.idea

@@ -26,5 +26,10 @@ export function normalizeApiError(error: unknown): ApiError {
     const status = error.response?.status;
     const responseData = error.response?.data;
 
-    return new ApiError(responseData?.message ?? error.message ?? 'An unexpected error occurred.', status, responseData?.errors ?? {}, error.code);
+    return new ApiError(
+        responseData?.message ?? error.message ?? 'An unexpected error occurred.',
+        status,
+        responseData?.errors ?? {},
+        error.code,
+    );
 }

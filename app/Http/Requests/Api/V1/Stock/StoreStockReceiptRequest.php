@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Http\Requests\Api\V1\Stock;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+
+class StoreStockReceiptRequest extends StoreStockMovementRequest
+{
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'product_id' => $this->productIdRules(),
+            'to_warehouse_id' => $this->warehouseIdRules(),
+            'quantity' => $this->quantityRules(),
+            ...$this->movementMetadataRules(),
+        ];
+    }
+}

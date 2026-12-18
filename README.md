@@ -1,74 +1,66 @@
+ <p align="right"><strong>English</strong> | <a href="README.ru.md">Русский</a></p>
+
 # TradeCore
 
-**TradeCore** — локально разворачиваемая система управления товарами, складскими остатками и заказами для оптовой торговой компании.
+**TradeCore** is a B2B trade, inventory, and order management application built with Laravel and Vue.js.
 
-Проект разрабатывается как полноценное fullstack-приложение: backend предоставляет версионированный REST API, frontend представляет собой отдельное SPA-приложение на Vue 3 и TypeScript.
+The project focuses on practical business workflows: product catalog management, warehouse inventory operations, and sales order processing. It is designed as a full-stack application with a versioned REST API and a separate Vue.js SPA.
 
-> **Статус:** проект находится на начальном этапе разработки. Laravel-приложение и локальная Docker-инфраструктура подготовлены. Бизнес-функциональность и frontend будут реализовываться поэтапно.
+## Project status
 
-## Цели проекта
+- **Backend:** Core business modules and REST API are implemented.
+- **Frontend:** SPA foundation, authentication flow, routing, localization, and shared form utilities are implemented. Business module interfaces are still in progress.
+- **Infrastructure:** Local Docker Compose development environment is configured.
+- **Testing:** Backend feature and unit tests are available.
 
-- Продемонстрировать разработку и проектирование REST API на Laravel.
-- Реализовать связанные бизнес-процессы каталога товаров, складского учёта и заказов.
-- Продемонстрировать работу с транзакциями, конкурентным доступом к данным и целостностью остатков.
-- Реализовать отдельный SPA-клиент на Vue 3 и TypeScript.
-- Покрыть критичную бизнес-логику автоматизированными тестами.
-- Обеспечить воспроизводимое локальное окружение с Docker Compose.
-
-## Функциональные модули
-
-В рамках проекта предусмотрены три бизнес-модуля.
+## Business modules
 
 ### 1. Product Catalog
 
-- Категории товаров.
-- Товары.
-- Единицы измерения.
-- Цены товаров.
-- Поиск, фильтрация и сортировка.
+- Product categories.
+- Products and product details.
+- Units of measurement.
+- Product prices and currencies.
+- Search, filtering, and sorting.
 
 ### 2. Warehouse & Inventory
 
-- Несколько складов.
-- Учёт складских остатков.
-- Регистрация поступления товаров.
-- Списание товаров.
-- Перемещение товаров между складами.
+- Multiple warehouses.
+- Warehouse stock balances.
+- Stock receipts and write-offs.
+- Transfers between warehouses.
+- Stock movement history.
 
 ### 3. Sales & Orders
 
-- Клиенты.
-- Создание заказов покупателей.
-- Позиции заказа.
-- Проверка доступности товаров.
-- Управление статусами заказов.
-- Отгрузка товаров.
-- Отмена заказов.
+- Customer management.
+- Sales order creation and order items.
+- Product availability checks.
+- Order status management.
+- Order shipment and cancellation.
 
-### Сквозной бизнес-сценарий
+### Main business workflow
 
-1. В каталоге создаются товары и категории.
-2. Сотрудник регистрирует поступление товаров на склад.
-3. Система обновляет остатки.
-4. Менеджер создаёт заказ покупателя.
-5. Система проверяет доступность товаров и фиксирует операцию в соответствии с правилами складского учёта.
-6. Склад выполняет отгрузку.
-7. Система обновляет остатки и статус заказа.
+1. Products and categories are managed in the catalog.
+2. Goods are received into a warehouse.
+3. The system updates stock balances.
+4. A manager creates a customer order.
+5. The system validates product availability and processes the order.
+6. Warehouse staff ship the order.
+7. Stock balances and order status are updated accordingly.
 
-## Технологический стек
+## Technology stack
 
 ### Backend
 
 - PHP 8.5
 - Laravel 13
-- REST API (версионирование `/api/v1`)
-- Laravel Sanctum — аутентификация SPA и API-токены
+- Laravel Sanctum
+- REST API (`/api/v1`)
 - Eloquent ORM
 - PostgreSQL 19
 - Redis 8
-- Laravel Queues, Jobs, Events и Notifications
-- Laravel Reverb и Laravel Echo — real-time взаимодействие
-- Laravel Horizon — мониторинг очередей
+- PHPUnit
 
 ### Frontend
 
@@ -77,15 +69,13 @@
 - Vue Router
 - Pinia
 - Axios
-- Vite
-- Tailwind CSS 4
 - Vue I18n
-
-Frontend будет отдельным SPA-клиентом, взаимодействующим с Laravel через REST API. **Inertia.js в проекте не используется.**
+- Vite 8
+- Tailwind CSS 4
 
 ### Infrastructure
 
-- Docker и Docker Compose
+- Docker and Docker Compose
 - Nginx
 - PHP-FPM
 - Node.js 26
@@ -93,233 +83,230 @@ Frontend будет отдельным SPA-клиентом, взаимодей�
 - npm
 - PostgreSQL
 - Redis
-- Mailpit для перехвата исходящей почты в локальной среде
+- Mailpit
 
-### Quality & Testing
+## Engineering practices
 
-Планируемые инструменты и практики:
+The project emphasizes business correctness, data integrity, and maintainable application structure.
 
-- PHPUnit / Laravel testing tools
-- Laravel Pint
-- PHPStan / Larastan
-- ESLint и Prettier
-- Playwright для E2E-тестирования
-- OpenAPI для документирования REST API
+Implemented and applied practices include:
 
-Инструменты будут подключаться и настраиваться по мере разработки соответствующих частей приложения.
+- Laravel Form Requests for request validation.
+- API Resources for response formatting.
+- Service classes for business operations.
+- Database transactions for critical workflows.
+- Row-level locking when concurrent stock operations require it.
+- Database constraints to protect inventory data integrity.
+- Decimal arithmetic for product quantities and monetary calculations.
+- Automated tests for business rules and API behavior.
+- Role-based access control for administrative operations.
 
-## Общие возможности
+The application follows Laravel conventions. Additional abstractions are introduced where they improve separation of responsibilities, testability, and maintainability.
 
-Помимо трёх бизнес-модулей, приложение будет включать общие механизмы, необходимые для работы системы:
+## API overview
 
-- аутентификация пользователей через Laravel Sanctum;
-- разграничение доступа на основе ролей и Laravel Policies;
-- уведомления о значимых операциях;
-- аудит критичных изменений, если он требуется соответствующим бизнес-сценарием.
+All application API endpoints are versioned under `/api/v1`.
 
-Эти механизмы не выделяются в самостоятельные бизнес-модули.
+| Area | Endpoints |
+|---|---|
+| Health check | `GET /api/v1/health` |
+| Authentication | `POST /api/v1/login`, `POST /api/v1/logout`, `GET /api/v1/user` |
+| Categories | `/api/v1/categories` |
+| Products | `/api/v1/products` |
+| Warehouses | `/api/v1/warehouses` |
+| Customers | `/api/v1/customers` |
+| Units | `GET /api/v1/units` |
+| Currencies | `GET /api/v1/currencies` |
+| Stock balances | `GET /api/v1/stocks`, `GET /api/v1/products/{product}/stock-balance` |
+| Stock movements | `/api/v1/stock-movements` |
+| Orders | `/api/v1/orders` |
+| User management | `/api/v1/users` |
 
-## Инженерные задачи
+Stock movement operations:
 
-Основной акцент делается не на количестве CRUD-операций, а на корректности бизнес-логики и качестве реализации.
+- `POST /api/v1/stock-movements/receipts`
+- `POST /api/v1/stock-movements/write-offs`
+- `POST /api/v1/stock-movements/transfers`
 
-В проекте планируется продемонстрировать:
+Order operations:
 
-- разделение ответственности и Dependency Injection;
-- Laravel Form Requests, API Resources, Policies и middleware;
-- транзакционное выполнение складских и заказных операций;
-- защиту от некорректного конкурентного изменения остатков;
-- блокировки строк и ограничения целостности PostgreSQL там, где они необходимы;
-- идемпотентную обработку повторных запросов для критичных операций;
-- индексы и оптимизацию SQL-запросов;
-- асинхронную обработку задач через Redis и Laravel Queues;
-- события, уведомления и real-time обновления;
-- автоматизированные тесты бизнес-ограничений и пользовательских сценариев.
+- `POST /api/v1/orders`
+- `POST /api/v1/orders/{order}/ship`
+- `POST /api/v1/orders/{order}/cancel`
 
-Архитектура будет опираться на стандартную структуру Laravel. Дополнительные классы Actions, Services, DTO и другие абстракции будут вводиться там, где они упрощают сопровождение и тестирование, а не ради формального применения паттернов.
+Most API endpoints require authentication through Laravel Sanctum. User management operations are restricted to administrators.
 
-## Границы проекта
+## Project scope
 
-TradeCore не является полноценной ERP или CRM. В текущий объём не входят закупочные процессы и управление поставщиками, бухгалтерский и финансовый учёт, платежи, биллинг, полноценная CRM, multi-tenancy, мобильное приложение и AI-функциональность.
+TradeCore is intentionally limited to three interconnected business modules. It is not intended to be a full ERP or CRM system.
 
-Такое ограничение позволяет сосредоточиться на трёх взаимосвязанных модулях и качественной реализации основного бизнес-сценария.
+The current scope does not include accounting, payment processing, supplier procurement workflows, billing, multi-tenancy, a mobile application, or AI features.
 
-## Требования для локального запуска
+Real-time notifications, advanced queue monitoring, and API documentation may be considered as later improvements where they provide value to the core workflows.
+
+## Requirements
 
 - Git
-- Docker Desktop с Docker Compose v2
-- WSL2 с Ubuntu (для разработки под Windows)
+- Docker Desktop with Docker Compose v2
+- WSL2 with Ubuntu (for Windows development)
 - GNU Make
 
-PHP, Composer, Node.js, npm, PostgreSQL и Redis устанавливать непосредственно в WSL не требуется: они запускаются в контейнерах.
+PHP, Composer, Node.js, npm, PostgreSQL, and Redis run inside Docker containers and do not need to be installed directly in WSL.
 
-## Установка и запуск
+## Installation
 
-Все команды ниже выполняются из корня репозитория в WSL/Ubuntu.
+Run the following commands from the repository root in WSL/Ubuntu.
 
-### 1. Клонировать репозиторий
+### 1. Clone the repository
 
 ```bash
-git clone <repository-url> trade-core
+git clone https://github.com/rak-vladimir/trade-core.git
 cd trade-core
 ```
 
-### 2. Создать локальный файл окружения
+### 2. Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Проверьте параметры подключения к сервисам в `.env`:
+Review the local environment settings in `.env`, especially the database credentials. The application container connects to PostgreSQL using the Docker service name `database`.
 
-```dotenv
-APP_NAME=TradeCore
-APP_URL=http://localhost
+Do not commit `.env` or any real credentials.
 
-DB_CONNECTION=pgsql
-DB_HOST=database
-DB_PORT=5432
-DB_DATABASE=trade_core
-DB_USERNAME=trade_core
-DB_PASSWORD=secret
-
-REDIS_CLIENT=phpredis
-REDIS_HOST=redis
-REDIS_PORT=6379
-```
-
-`APP_KEY` будет сгенерирован на одном из следующих шагов. Не добавляйте `.env` и реальные секреты в Git.
-
-### 3. Проверить конфигурацию Docker Compose и собрать PHP-образ
+### 3. Validate and build the Docker environment
 
 ```bash
 make config
 make build
 ```
 
-### 4. Установить frontend-зависимости
-
-Если в репозитории есть `package-lock.json`, используйте воспроизводимую установку:
-
-```bash
-make npm-ci
-```
-
-Если lock-файл ещё не создан, выполните:
-
-```bash
-make npm-install
-```
-
-После первоначальной установки `package-lock.json` следует сохранить в Git. В дальнейшем используйте `make npm-ci`.
-
-### 5. Запустить контейнеры
+### 4. Start the containers
 
 ```bash
 make up
 make ps
 ```
 
-Дождитесь состояния `healthy` у PostgreSQL и Redis.
+The development environment includes the PHP application, Nginx, Node.js/Vite, PostgreSQL, Redis, and Mailpit.
 
-### 6. Установить PHP-зависимости
+### 5. Install dependencies
+
+Install PHP dependencies:
 
 ```bash
 make composer-install
 ```
 
-### 7. Сгенерировать ключ Laravel
+Install JavaScript dependencies:
 
-Если `APP_KEY` в `.env` пустой:
+```bash
+make npm-ci
+```
+
+### 6. Generate the application key
 
 ```bash
 make key
 ```
 
-### 8. Выполнить миграции и проверить приложение
+### 7. Run database migrations and seeders
 
 ```bash
 make migrate
-make artisan ARGS="about"
-make test
+make seed
 ```
 
-После запуска приложение будет доступно по адресу `http://localhost:8080`.
+### 8. Open the application
 
-## Локальные сервисы
+Open:
 
-| Сервис | Адрес |
+- Application: [http://localhost](http://localhost)
+- Mailpit: [http://localhost:8025](http://localhost:8025)
+
+The Vite development server is started by Docker Compose and is available at `http://localhost:5173`.
+
+## Demo accounts
+
+The database seeders create local demonstration accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | `admin@trade-core.local` | `password` |
+| Manager | `manager@trade-core.local` | `password` |
+
+These credentials are intended for local development only. Change or remove them before deploying the application to any shared or production environment.
+
+## Useful commands
+
+| Command | Description |
 |---|---|
-| Laravel / TradeCore | http://localhost:8080 |
-| Vite development server | http://localhost:5173 |
-| Mailpit UI | http://localhost:8025 |
-| PostgreSQL | `localhost:5433` |
-| Redis | Доступен только внутри Docker network |
+| `make help` | Show available Makefile commands |
+| `make config` | Validate Docker Compose configuration |
+| `make build` | Build Docker images |
+| `make up` | Build and start containers |
+| `make down` | Stop containers |
+| `make restart` | Restart containers |
+| `make ps` | Show container status |
+| `make logs` | Follow container logs |
+| `make shell` | Open a shell in the application container |
+| `make artisan ARGS="list"` | Run an Artisan command |
+| `make composer ARGS="validate"` | Run a Composer command |
+| `make composer-install` | Install PHP dependencies |
+| `make npm ARGS="run build"` | Run an npm command |
+| `make npm-ci` | Install dependencies from `package-lock.json` |
+| `make migrate` | Run database migrations |
+| `make seed` | Run database seeders |
+| `make fresh` | Drop all tables and rerun migrations |
+| `make test` | Run Laravel tests |
 
-Порты PostgreSQL и HTTP-интерфейсов привязаны к `127.0.0.1` и предназначены для локальной разработки.
+Frontend commands can also be executed through the Node.js container:
 
-## Полезные команды Makefile
+```bash
+make npm ARGS="run typecheck"
+make npm ARGS="run lint"
+make npm ARGS="run format:check"
+make npm ARGS="run test"
+make npm ARGS="run build"
+```
 
-| Команда | Назначение |
-|---|---|
-| `make help` | Показать доступные команды |
-| `make config` | Проверить Docker Compose |
-| `make build` | Собрать Docker-образы |
-| `make up` | Запустить контейнеры |
-| `make down` | Остановить контейнеры |
-| `make restart` | Перезапустить контейнеры |
-| `make ps` | Показать состояние контейнеров |
-| `make logs` | Просматривать логи контейнеров |
-| `make shell` | Открыть shell в PHP-контейнере от пользователя `app` |
-| `make artisan ARGS="list"` | Выполнить Artisan-команду |
-| `make composer ARGS="validate"` | Выполнить Composer-команду |
-| `make composer-install` | Установить PHP-зависимости из `composer.lock` |
-| `make npm ARGS="--version"` | Выполнить npm-команду в Node-контейнере |
-| `make npm-ci` | Установить npm-зависимости из lock-файла |
-| `make migrate` | Выполнить миграции |
-| `make seed` | Запустить seeders |
-| `make test` | Запустить тесты Laravel |
-
-## Структура репозитория
+## Repository structure
 
 ```text
 trade-core/
-├── _docker/             # Dockerfile, Compose, Nginx и PHP configuration
-├── app/                 # Backend-приложение Laravel
-├── bootstrap/           # Инициализация Laravel
-├── config/              # Конфигурация приложения
-├── database/            # Migrations, Factories, Seeders
-├── lang/                # Backend-переводы
-├── public/              # Публичная директория и собранные assets
-├── resources/           # Frontend-исходники и Blade-шаблоны
-├── routes/              # Маршруты Laravel
-├── storage/             # Логи и служебные файлы
-├── tests/               # Автоматизированные тесты
-├── .dockerignore
+├── _docker/             # Docker, Nginx, and PHP configuration
+├── app/                 # Laravel application
+├── bootstrap/            # Laravel bootstrap
+├── config/               # Application configuration
+├── database/             # Migrations, factories, and seeders
+├── lang/                 # Backend translations
+├── public/               # Public entry point and built assets
+├── resources/
+│   ├── css/              # Application styles
+│   ├── js/               # Vue SPA and TypeScript source
+│   └── views/            # Blade views
+├── routes/               # API and web routes
+├── tests/                # Automated tests
 ├── .env.example
 ├── Makefile
 ├── composer.json
-├── composer.lock
 ├── package.json
-├── package-lock.json
 └── README.md
 ```
 
-## План разработки
+## Development roadmap
 
-1. Подготовка Laravel и локальной Docker-инфраструктуры.
-2. Подключение Vue 3, TypeScript и организация SPA.
-3. Реализация аутентификации и разграничения доступа.
-4. Реализация Product Catalog.
-5. Реализация Warehouse & Inventory.
-6. Реализация Sales & Orders.
-7. Добавление очередей, уведомлений и real-time обновлений для необходимых сценариев.
-8. Покрытие критичной бизнес-логики тестами, подготовка OpenAPI-документации и оптимизация.
+The project is being developed incrementally:
 
-## Статус реализации
-
-На начальном этапе подготовлены Laravel-приложение и локальная Docker-инфраструктура. Бизнес-модули, REST API и Vue SPA находятся в плане разработки; их фактический статус будет обновляться по мере реализации.
+1. Laravel application foundation and Docker environment.
+2. Vue 3, TypeScript, and SPA foundation.
+3. Authentication and access control.
+4. Product Catalog module.
+5. Warehouse & Inventory module.
+6. Sales & Orders module.
+7. Additional automated tests and quality improvements.
+8. Further infrastructure and documentation improvements where needed.
 
 ---
 
-TradeCore — самостоятельный fullstack-проект для демонстрации навыков проектирования и разработки бизнес-приложений на Laravel, PHP и Vue.js.
+TradeCore is a portfolio project demonstrating full-stack development, Laravel application architecture, REST API design, and the implementation of interconnected business workflows.

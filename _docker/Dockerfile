@@ -36,7 +36,6 @@ RUN apk add --no-cache --virtual .build-deps \
         gd \
         intl \
         pcntl \
-        pdo_mysql \
         pdo_pgsql \
         sockets \
         zip \

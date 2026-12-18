@@ -18,7 +18,7 @@ class AuthenticationTest extends TestCase
         $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
-    public function test_user_can_login_with_valid_credentials(): void
+    public function test_authenticates_user_with_valid_credentials(): void
     {
         $user = User::factory()->create([
             'password' => 'password',
@@ -36,7 +36,26 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_user_cannot_login_with_invalid_credentials(): void
+    public function test_normalizes_email_when_logging_in(): void
+    {
+        $user = User::factory()->create([
+            'email'    => 'user@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->withHeader('Origin', 'http://localhost')
+            ->postJson('/api/v1/login', [
+                'email'    => '  USER@EXAMPLE.COM  ',
+                'password' => 'password',
+            ])
+            ->assertOk()
+            ->assertJsonPath('id', $user->id)
+            ->assertJsonPath('email', $user->email);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_rejects_invalid_login_credentials(): void
     {
         $user = User::factory()->create([
             'password' => 'password',
@@ -53,7 +72,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_login_requires_email_and_password(): void
+    public function test_requires_email_and_password_for_login(): void
     {
         $this->postJson('/api/v1/login', [])
             ->assertUnprocessable()
@@ -63,7 +82,7 @@ class AuthenticationTest extends TestCase
             ]);
     }
 
-    public function test_authenticated_user_can_get_current_user(): void
+    public function test_returns_current_authenticated_user(): void
     {
         $user = User::factory()->create();
 
@@ -74,7 +93,7 @@ class AuthenticationTest extends TestCase
             ->assertJsonPath('email', $user->email);
     }
 
-    public function test_authenticated_user_can_logout(): void
+    public function test_logs_out_authenticated_user(): void
     {
         $user = User::factory()->create();
 
@@ -86,7 +105,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest('web');
     }
 
-    public function test_login_returns_validation_error_in_requested_locale(): void
+    public function test_returns_login_validation_error_in_requested_locale(): void
     {
         User::factory()->create([
             'email'    => 'user@example.com',
@@ -107,7 +126,7 @@ class AuthenticationTest extends TestCase
             );
     }
 
-    public function test_login_is_rate_limited_after_five_failed_attempts(): void
+    public function test_rejects_login_after_five_failed_attempts(): void
     {
         $this->withServerVariables([
             'REMOTE_ADDR' => '192.0.2.10',
