@@ -132,7 +132,8 @@
         "comment": "Comment",
         "type": "Movement type",
         "reference": "Reference",
-        "role": "Role"
+        "role": "Role",
+        "password": "Password"
     },
     "statuses": {
         "active": "Active",
@@ -148,6 +149,10 @@
         "description": "Manage application users",
         "empty": "No users found",
         "loadError": "Unable to load users",
+        "creation": "Create user",
+        "formDescription": "Enter the new user's details and assign a role.",
+        "selectRole": "Select a role",
+        "saveError": "Unable to create user",
         "roles": {
             "admin": "Administrator",
             "manager": "Manager"

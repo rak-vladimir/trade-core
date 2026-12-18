@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import Pagination from '@/components/ui/Pagination.vue';
-import Alert from '@/components/ui/Alert.vue';
-import Badge from '@/components/ui/Badge.vue';
-import Card from '@/components/ui/Card.vue';
 import { useFilter } from '@/composables/useFilter';
 import { getUsers } from '@/services/users';
 import type { User } from '@/types/users';
 import { formatDate } from '@/utils/date';
+
+import Pagination from '@/components/ui/Pagination.vue';
+import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
+import Card from '@/components/ui/Card.vue';
+import Button from '@/components/ui/Button.vue';
 
 const users = ref<User[]>([]);
 const isLoading = ref(false);
@@ -54,14 +56,20 @@ async function loadUsers(params: Record<string, unknown>): Promise<void> {
 
 <template>
     <section class="space-y-6">
-        <div>
-            <h1 class="text-2xl font-semibold">
-                {{ $t('users.title') }}
-            </h1>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold">
+                    {{ $t('users.title') }}
+                </h1>
 
-            <p class="mt-1 text-sm text-gray-500">
-                {{ $t('users.description') }}
-            </p>
+                <p class="mt-1 text-sm text-gray-500">
+                    {{ $t('users.description') }}
+                </p>
+            </div>
+
+            <Button :to="{ name: 'users.create' }">
+                {{ $t('actions.create') }}
+            </Button>
         </div>
 
         <Card class="overflow-hidden !p-0">

@@ -25,6 +25,12 @@ const router = createRouter({
             meta: { requiresAuth: true, requiresAdmin: true },
         },
         {
+            path: '/users/create',
+            name: 'users.create',
+            component: () => import('@/pages/UserFormPage.vue'),
+            meta: { requiresAuth: true, requiresAdmin: true },
+        },
+        {
             path: '/warehouses',
             name: 'warehouses',
             component: () => import('@/pages/WarehousesPage.vue'),
