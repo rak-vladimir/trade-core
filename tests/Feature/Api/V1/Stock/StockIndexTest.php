@@ -47,12 +47,9 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonPath('data.0.product.unit_id', $stock->product->unit_id)
             ->assertJsonPath('data.0.product.unit.id', $stock->product->unit_id)
             ->assertJsonPath('data.0.product.unit.code', $stock->product->unit->code)
-            ->assertJsonPath(
-                'data.0.product.unit.decimal_places',
-                $stock->product->unit->decimal_places,
-            )
+            ->assertJsonPath('data.0.product.unit.decimal_places', $stock->product->unit->decimal_places)
             ->assertJsonPath('data.0.quantity', $stock->quantity)
-            ->assertJsonMissingPath('data.0.warehouse.code')
+            ->assertJsonPath('data.0.warehouse.code', $stock->warehouse->code)
             ->assertJsonMissingPath('data.0.warehouse.address')
             ->assertJsonMissingPath('data.0.product.description')
             ->assertJsonMissingPath('data.0.product.price')

@@ -1,7 +1,7 @@
 import type { Product, Unit } from '@/types/catalog';
 import type { Warehouse } from '@/types/warehouse';
 
-export type StockWarehouse = Pick<Warehouse, 'id' | 'name'>;
+export type StockWarehouse = Pick<Warehouse, 'id' | 'code' | 'name'>;
 
 export type StockUnit = Pick<Unit, 'id' | 'code' | 'decimal_places'>;
 
@@ -24,9 +24,9 @@ export interface StockMovement {
     id: number;
     type: StockMovementType;
     quantity: string;
-    product: Product;
-    from_warehouse: Warehouse | null;
-    to_warehouse: Warehouse | null;
+    product: StockProduct;
+    from_warehouse: StockWarehouse | null;
+    to_warehouse: StockWarehouse | null;
     reference: string | null;
     comment: string | null;
     user: {

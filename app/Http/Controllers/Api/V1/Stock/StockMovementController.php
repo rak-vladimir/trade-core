@@ -15,11 +15,12 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StockMovementController extends Controller
 {
-    private const MOVEMENT_RELATIONS = [
-        'product',
-        'fromWarehouse',
-        'toWarehouse',
-        'user',
+    private const array MOVEMENT_RELATIONS = [
+        'product:id,sku,name,unit_id',
+        'product.unit:id,code,decimal_places',
+        'fromWarehouse:id,code,name',
+        'toWarehouse:id,code,name',
+        'user:id,name',
     ];
 
     /**

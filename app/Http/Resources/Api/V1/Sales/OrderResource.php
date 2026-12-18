@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Api\V1\Sales;
 
+use App\Http\Resources\Api\V1\References\ProductReferenceResource;
+use App\Http\Resources\Api\V1\References\WarehouseReferenceResource;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,11 +39,9 @@ class OrderResource extends JsonResource
                 'decimal_places' => $this->currency->decimal_places,
             ]),
 
-            'warehouse' => $this->whenLoaded('warehouse', fn() => [
-                'id'   => $this->warehouse->id,
-                'code' => $this->warehouse->code,
-                'name' => $this->warehouse->name,
-            ]),
+            'warehouse' => WarehouseReferenceResource::make(
+                $this->whenLoaded('warehouse'),
+            ),
 
             'user' => $this->whenLoaded('user', fn() => [
                 'id'   => $this->user->id,
@@ -50,19 +50,11 @@ class OrderResource extends JsonResource
 
             'items' => $this->whenLoaded('items', fn() => $this->items->map(fn($item) => [
                 'id'          => $item->id,
-                'product'     => [
-                    'id'   => $item->product->id,
-                    'sku'  => $item->product->sku,
-                    'name' => $item->product->name,
-                    'unit' => [
-                        'decimal_places' => $item->product->unit->decimal_places,
-                    ],
-                ],
+                'product'     => ProductReferenceResource::make($item->product),
                 'quantity'    => $item->quantity,
                 'unit_price'  => $item->unit_price,
                 'total_price' => $item->total_price,
-            ])
-            ),
+            ])),
 
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -124,6 +124,15 @@ async function handleLogout(): Promise<void> {
                             {{ $t('navigation.inventory') }}
                         </RouterLink>
 
+                        <!-- Stock movements -->
+                        <RouterLink
+                            :to="{ name: 'stock-movements' }"
+                            class="rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            active-class="bg-gray-100 text-gray-900"
+                        >
+                            {{ $t('navigation.stockMovements') }}
+                        </RouterLink>
+
                         <!-- Sales -->
                         <div class="relative">
                             <button

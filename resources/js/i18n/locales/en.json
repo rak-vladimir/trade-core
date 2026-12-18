@@ -64,7 +64,8 @@
         "inventory": "Inventory",
         "orders": "Orders",
         "customers": "Customers",
-        "settings": "Settings"
+        "settings": "Settings",
+        "stockMovements": "Stock movements"
     },
     "actions": {
         "create": "Create",
@@ -126,7 +127,9 @@
         "totalAmount": "Total amount",
         "product": "Product",
         "quantity": "Quantity",
-        "comment": "Comment"
+        "comment": "Comment",
+        "type": "Movement type",
+        "reference": "Reference"
     },
     "statuses": {
         "active": "Active",
@@ -223,5 +226,20 @@
         "notFound": "Order not found",
         "actionError": "Unable to perform the order operation",
         "cancelConfirm": "Are you sure you want to cancel this order? The reserved stock will be restored."
+    },
+    "stockMovements": {
+        "title": "Stock movements",
+        "description": "History of receipts, write-offs and transfers between warehouses",
+        "dateFrom": "Date from",
+        "dateTo": "Date to",
+        "createdBy": "User",
+        "empty": "No stock movements found",
+        "loadError": "Unable to load stock movements",
+        "filtersLoadError": "Unable to load filter data",
+        "types": {
+            "receipt": "Receipt",
+            "write_off": "Write-off",
+            "transfer": "Transfer"
+        }
     }
 }

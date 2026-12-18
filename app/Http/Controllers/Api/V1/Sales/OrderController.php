@@ -21,11 +21,13 @@ class OrderController extends Controller
 
         $query = Order::query()
             ->with([
-                'customer',
-                'currency',
-                'warehouse',
-                'user',
-                'items.product.unit',
+                'customer:id,name',
+                'currency:id,code,symbol,decimal_places',
+                'warehouse:id,code,name',
+                'user:id,name',
+                'items:id,order_id,product_id,quantity,unit_price,total_price',
+                'items.product:id,sku,name,unit_id',
+                'items.product.unit:id,code,decimal_places',
             ])
             ->when(
                 isset($filters['customer_id']),
@@ -65,7 +67,7 @@ class OrderController extends Controller
             (int) $request->user()->id,
         );
 
-        return (new OrderResource($order))
+        return new OrderResource($order)
             ->response()
             ->setStatusCode(201);
     }
@@ -74,11 +76,13 @@ class OrderController extends Controller
     {
         return new OrderResource(
             $order->load([
-                'customer',
-                'currency',
-                'warehouse',
-                'user',
-                'items.product.unit',
+                'customer:id,name',
+                'currency:id,code,symbol,decimal_places',
+                'warehouse:id,code,name',
+                'user:id,name',
+                'items:id,order_id,product_id,quantity,unit_price,total_price',
+                'items.product:id,sku,name,unit_id',
+                'items.product.unit:id,code,decimal_places',
             ])
         );
     }

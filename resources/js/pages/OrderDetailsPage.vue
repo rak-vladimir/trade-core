@@ -191,7 +191,7 @@ onMounted(loadOrder);
                                 </td>
 
                                 <td class="px-6 py-4 text-right tabular-nums">
-                                    {{ formatQuantity(item.quantity, i18n.global.locale.value, item.product.unit.decimal_places) }}
+                                    {{ formatQuantity(item.quantity, item.product.unit.decimal_places) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-right whitespace-nowrap">

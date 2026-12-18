@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources\Api\V1\Catalog;
+namespace App\Http\Resources\Api\V1\References;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin \App\Models\Unit
  */
-class UnitResource extends JsonResource
+class UnitReferenceResource extends JsonResource
 {
     /**
      * Transform the resource into an array.

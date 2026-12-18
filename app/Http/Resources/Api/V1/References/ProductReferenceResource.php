@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources\Api\V1\Stock;
+namespace App\Http\Resources\Api\V1\References;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin \App\Models\Product
  */
-class StockProductResource extends JsonResource
+class ProductReferenceResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
@@ -22,7 +22,7 @@ class StockProductResource extends JsonResource
             'sku'     => $this->sku,
             'name'    => $this->name,
             'unit_id' => $this->unit_id,
-            'unit'    => StockUnitResource::make(
+            'unit'    => UnitReferenceResource::make(
                 $this->whenLoaded('unit'),
             ),
         ];

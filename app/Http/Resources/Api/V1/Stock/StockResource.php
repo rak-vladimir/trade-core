@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Api\V1\Stock;
 
+use App\Http\Resources\Api\V1\References\ProductReferenceResource;
+use App\Http\Resources\Api\V1\References\WarehouseReferenceResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,10 +21,10 @@ class StockResource extends JsonResource
     {
         return [
             'id'         => $this->id,
-            'warehouse'  => StockWarehouseResource::make(
+            'warehouse'  => WarehouseReferenceResource::make(
                 $this->whenLoaded('warehouse'),
             ),
-            'product'    => StockProductResource::make(
+            'product'    => ProductReferenceResource::make(
                 $this->whenLoaded('product'),
             ),
             'quantity'   => $this->quantity,

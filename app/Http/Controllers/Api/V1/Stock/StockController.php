@@ -17,7 +17,7 @@ class StockController extends Controller
     {
         $stocks = Stock::query()
             ->with([
-                'warehouse:id,name',
+                'warehouse:id,code,name',
                 'product:id,sku,name,unit_id',
                 'product.unit:id,code,decimal_places',
             ])

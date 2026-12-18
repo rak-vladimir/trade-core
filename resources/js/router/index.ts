@@ -115,6 +115,12 @@ const router = createRouter({
             meta: { requiresAuth: true },
         },
         {
+            path: '/stock-movements',
+            name: 'stock-movements',
+            component: () => import('@/pages/StockMovementsPage.vue'),
+            meta: { requiresAuth: true },
+        },
+        {
             path: '/:pathMatch(.*)*',
             name: 'not-found',
             component: () => import('@/pages/NotFoundPage.vue'),
