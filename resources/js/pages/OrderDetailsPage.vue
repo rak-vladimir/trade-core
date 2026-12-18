@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-
-import { cancelOrder, getOrder, shipOrder } from '@/services/sales';
-import type { Order, OrderStatus } from '@/types/sales';
-import { formatQuantity } from '@/utils/quantity';
 import i18n from '@/i18n';
+
+import type { Order, OrderStatus } from '@/types/sales';
+import { cancelOrder, getOrder, shipOrder } from '@/services/sales';
+import { formatQuantity } from '@/utils/quantity';
+import { formatDate } from '@/utils/date';
+import { formatMoneyValue } from '@/utils/money';
 
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
-import { formatMoney, parseDecimal } from '@/utils/money';
 
 const route = useRoute();
 
@@ -19,19 +20,6 @@ const order = ref<Order | null>(null);
 const isLoading = ref(true);
 const isProcessing = ref(false);
 const error = ref('');
-
-function formatAmount(amount: string): string {
-    const parsedAmount = parseDecimal(amount);
-
-    return parsedAmount === null ? '—' : formatMoney(parsedAmount, order.value?.currency ?? null);
-}
-
-function formatDate(date: string): string {
-    return new Intl.DateTimeFormat(i18n.global.locale.value, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(date));
-}
 
 function statusVariant(status: OrderStatus): 'success' | 'danger' | 'warning' {
     switch (status) {
@@ -195,11 +183,11 @@ onMounted(loadOrder);
                                 </td>
 
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
-                                    {{ formatAmount(item.unit_price) }}
+                                    {{ formatMoneyValue(item.unit_price, order.currency) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-right font-medium whitespace-nowrap">
-                                    {{ formatAmount(item.total_price) }}
+                                    {{ formatMoneyValue(item.total_price, order.currency) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -210,7 +198,7 @@ onMounted(loadOrder);
                                     {{ $t('fields.totalAmount') }}
                                 </td>
                                 <td class="px-6 py-4 text-right text-base font-semibold whitespace-nowrap">
-                                    {{ formatAmount(order.total_amount) }}
+                                    {{ formatMoneyValue(order.total_amount, order.currency) }}
                                 </td>
                             </tr>
                         </tfoot>

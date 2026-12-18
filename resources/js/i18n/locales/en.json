@@ -58,6 +58,7 @@
         "dashboard": "Dashboard",
         "catalog": "Catalog",
         "sales": "Sales",
+        "warehouse": "Warehouse",
         "categories": "Categories",
         "products": "Products",
         "warehouses": "Warehouses",
@@ -135,9 +136,26 @@
         "active": "Active",
         "inactive": "Inactive",
         "all": "All statuses",
+        "draft": "Draft",
         "confirmed": "Confirmed",
         "shipped": "Shipped",
         "cancelled": "Cancelled"
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "description": "Overview of your business",
+        "loadError": "Unable to load dashboard data",
+        "counts": {
+            "products": "Products",
+            "customers": "Customers",
+            "warehouses": "Warehouses",
+            "orders": "Orders"
+        },
+        "ordersByStatus": "Orders by status",
+        "monthlySales": "Sales this month",
+        "latestOrders": "Latest orders",
+        "latestStockMovements": "Latest stock movements",
+        "viewAll": "View all"
     },
     "products": {
         "title": "Products",

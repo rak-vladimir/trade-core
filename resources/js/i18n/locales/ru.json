@@ -58,6 +58,7 @@
         "dashboard": "Панель управления",
         "catalog": "Каталог",
         "sales": "Продажи",
+        "warehouse": "Склад",
         "categories": "Категории",
         "products": "Товары",
         "warehouses": "Склады",
@@ -135,9 +136,26 @@
         "active": "Активен",
         "inactive": "Неактивен",
         "all": "Все статусы",
+        "draft": "Черновик",
         "confirmed": "Подтверждён",
         "shipped": "Отгружен",
         "cancelled": "Отменён"
+    },
+    "dashboard": {
+        "title": "Панель управления",
+        "description": "Обзор основных показателей",
+        "loadError": "Не удалось загрузить данные панели управления",
+        "counts": {
+            "products": "Товары",
+            "customers": "Клиенты",
+            "warehouses": "Склады",
+            "orders": "Заказы"
+        },
+        "ordersByStatus": "Заказы по статусам",
+        "monthlySales": "Продажи за текущий месяц",
+        "latestOrders": "Последние заказы",
+        "latestStockMovements": "Последние движения товаров",
+        "viewAll": "Все записи"
     },
     "products": {
         "title": "Товары",

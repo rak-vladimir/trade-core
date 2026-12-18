@@ -67,3 +67,13 @@ export function formatMoney(amount: bigint, currency: MoneyCurrency, locale: str
 
     return currency?.symbol ? `${formattedAmount} ${currency.symbol}` : formattedAmount;
 }
+
+export function formatMoneyValue(value: string | null, currency: MoneyCurrency): string {
+    if (value === null) {
+        return '—';
+    }
+
+    const amount = parseDecimal(value);
+
+    return amount === null ? '—' : formatMoney(amount, currency);
+}
