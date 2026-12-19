@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\ApiTestCase;
 
 class ProfileTest extends ApiTestCase
@@ -124,6 +125,71 @@ class ProfileTest extends ApiTestCase
         $this->patchJson('/api/v1/profile', [
             'name'  => 'Updated Name',
             'email' => 'updated@example.com',
+        ])->assertUnauthorized();
+    }
+
+    public function test_updates_authenticated_user_password(): void
+    {
+        $user = $this->authenticate();
+
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password'      => 'password',
+            'password'              => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertNoContent();
+
+        $this->assertTrue(
+            Hash::check('new-password', $user->refresh()->password)
+        );
+    }
+
+    public function test_rejects_incorrect_current_password(): void
+    {
+        $user = $this->authenticate();
+
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password'      => 'incorrect-password',
+            'password'              => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('current_password');
+
+        $this->assertTrue(
+            Hash::check('password', $user->refresh()->password)
+        );
+    }
+
+    public function test_rejects_password_confirmation_mismatch(): void
+    {
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password'      => 'password',
+            'password'              => 'new-password',
+            'password_confirmation' => 'different-password',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('password');
+    }
+
+    public function test_rejects_password_shorter_than_eight_characters(): void
+    {
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password'      => 'password',
+            'password'              => 'short',
+            'password_confirmation' => 'short',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('password');
+    }
+
+    public function test_rejects_unauthenticated_password_update(): void
+    {
+        $this->unauthenticate();
+
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password'      => 'password',
+            'password'              => 'new-password',
+            'password_confirmation' => 'new-password',
         ])->assertUnauthorized();
     }
 }

@@ -17,12 +17,26 @@ interface ProfileFormData {
     email: string;
 }
 
+interface PasswordFormData {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+}
+
 const auth = useAuthStore();
 const error = ref(false);
 
 const form = useForm<ProfileFormData>({
     name: auth.user?.name ?? '',
     email: auth.user?.email ?? '',
+});
+
+const passwordError = ref(false);
+
+const passwordForm = useForm<PasswordFormData>({
+    current_password: '',
+    password: '',
+    password_confirmation: '',
 });
 
 async function submit(): Promise<void> {
@@ -45,6 +59,24 @@ async function submit(): Promise<void> {
         });
     } catch {
         error.value = true;
+    }
+}
+
+async function updatePassword(): Promise<void> {
+    if (passwordForm.processing) {
+        return;
+    }
+
+    passwordError.value = false;
+
+    try {
+        await passwordForm.patch('/profile/password', {
+            onSuccess: () => {
+                passwordForm.reset();
+            },
+        });
+    } catch {
+        passwordError.value = true;
     }
 }
 </script>
@@ -87,6 +119,38 @@ async function submit(): Promise<void> {
                     <div class="flex justify-end border-t border-gray-200 pt-5">
                         <Button type="submit" :loading="form.processing">
                             {{ $t('actions.save') }}
+                        </Button>
+                    </div>
+                </div>
+            </Form>
+        </Card>
+
+        <Card>
+            <Form :form="passwordForm" @submit.prevent="updatePassword">
+                <div class="space-y-5">
+                    <Field for="current_password" trans="profile.currentPassword" required>
+                        <Input v-model="passwordForm.current_password" type="password" autocomplete="current-password" required />
+                    </Field>
+
+                    <Field for="password" trans="profile.newPassword" required>
+                        <Input v-model="passwordForm.password" type="password" autocomplete="new-password" required />
+                    </Field>
+
+                    <Field for="password_confirmation" trans="profile.passwordConfirmation" required>
+                        <Input v-model="passwordForm.password_confirmation" type="password" autocomplete="new-password" required />
+                    </Field>
+
+                    <Alert v-if="passwordError" variant="danger">
+                        {{ $t('profile.passwordSaveError') }}
+                    </Alert>
+
+                    <Alert v-if="passwordForm.recentlySuccessful" variant="success">
+                        {{ $t('profile.passwordSaved') }}
+                    </Alert>
+
+                    <div class="flex justify-end border-t border-gray-200 pt-5">
+                        <Button type="submit" :loading="passwordForm.processing">
+                            {{ $t('profile.changePassword') }}
                         </Button>
                     </div>
                 </div>

@@ -41,6 +41,8 @@ Route::prefix('v1')
                         ->name('show');
                     Route::patch('', [ProfileController::class, 'update'])
                         ->name('update');
+                    Route::patch('password', [ProfileController::class, 'updatePassword'])
+                        ->name('password.update');
                 });
 
             Route::post('/logout', [AuthenticatedSessionController::class, 'destroy']);
