@@ -66,7 +66,8 @@
         "orders": "Orders",
         "customers": "Customers",
         "settings": "Settings",
-        "stockMovements": "Stock movements"
+        "stockMovements": "Stock movements",
+        "users": "Users"
     },
     "actions": {
         "create": "Create",
@@ -130,7 +131,9 @@
         "quantity": "Quantity",
         "comment": "Comment",
         "type": "Movement type",
-        "reference": "Reference"
+        "reference": "Reference",
+        "role": "Role",
+        "password": "Password"
     },
     "statuses": {
         "active": "Active",
@@ -140,6 +143,21 @@
         "confirmed": "Confirmed",
         "shipped": "Shipped",
         "cancelled": "Cancelled"
+    },
+    "users": {
+        "title": "Users",
+        "description": "Manage application users",
+        "empty": "No users found",
+        "loadError": "Unable to load users",
+        "creation": "Create user",
+        "formDescription": "Enter the new user's details and assign a role.",
+        "selectRole": "Select a role",
+        "saveError": "Unable to create user",
+        "roleUpdateError": "Unable to update user role",
+        "roles": {
+            "admin": "Administrator",
+            "manager": "Manager"
+        }
     },
     "dashboard": {
         "title": "Dashboard",
