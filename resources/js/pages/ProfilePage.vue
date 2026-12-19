@@ -72,7 +72,13 @@ async function updatePassword(): Promise<void> {
     try {
         await passwordForm.patch('/profile/password', {
             onSuccess: () => {
-                passwordForm.reset();
+                passwordForm
+                    .defaults({
+                        current_password: '',
+                        password: '',
+                        password_confirmation: '',
+                    })
+                    .reset();
             },
         });
     } catch {
