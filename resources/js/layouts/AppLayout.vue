@@ -113,9 +113,12 @@ async function handleLogout(): Promise<void> {
                     </button>
 
                     <template v-if="auth.isAuthenticated">
-                        <span class="text-sm text-gray-600">
+                        <RouterLink
+                            :to="{ name: 'profile' }"
+                            class="rounded text-sm font-medium text-gray-600 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                        >
                             {{ auth.user?.name }}
-                        </span>
+                        </RouterLink>
 
                         <button
                             type="button"

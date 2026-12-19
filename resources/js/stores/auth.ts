@@ -59,6 +59,10 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    function updateUser(updatedUser: AuthenticatedUser): void {
+        user.value = updatedUser;
+    }
+
     return {
         user,
         isAuthenticated,
@@ -68,5 +72,6 @@ export const useAuthStore = defineStore('auth', () => {
         login,
         logout,
         clear,
+        updateUser,
     };
 });

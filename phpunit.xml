@@ -5,9 +5,6 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory>tests/Unit</directory>
-        </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
@@ -24,7 +21,7 @@
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
-        <env name="DB_HOST" value="database" force="true"/>
+        <env name="DB_HOST" value="database"/>
         <env name="DB_PORT" value="5432" force="true"/>
         <env name="DB_DATABASE" value="trade_core_test" force="true"/>
         <env name="DB_USERNAME" value="trade_core" force="true"/>

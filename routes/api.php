@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Catalog\CurrencyController;
 use App\Http\Controllers\Api\V1\Catalog\ProductController;
 use App\Http\Controllers\Api\V1\Catalog\UnitController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Sales\CustomerController;
 use App\Http\Controllers\Api\V1\Sales\OrderController;
 use App\Http\Controllers\Api\V1\Stock\ProductStockBalanceController;
@@ -33,7 +34,19 @@ Route::prefix('v1')
                 return $request->user();
             });
 
+            Route::name('profile.')
+                ->prefix('profile')
+                ->group(function (): void {
+                    Route::get('', [ProfileController::class, 'show'])
+                        ->name('show');
+                    Route::patch('', [ProfileController::class, 'update'])
+                        ->name('update');
+                    Route::patch('password', [ProfileController::class, 'updatePassword'])
+                        ->name('password.update');
+                });
+
             Route::post('/logout', [AuthenticatedSessionController::class, 'destroy']);
+
 
             Route::get('/dashboard', DashboardController::class)
                 ->name('dashboard');

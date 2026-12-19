@@ -159,6 +159,18 @@
             "manager": "Manager"
         }
     },
+    "profile": {
+        "title": "Profile",
+        "description": "View and edit your personal information",
+        "saveError": "Failed to save changes. Please try again.",
+        "saved": "Changes saved successfully.",
+        "currentPassword": "Current password",
+        "newPassword": "New password",
+        "passwordConfirmation": "Confirm new password",
+        "changePassword": "Change password",
+        "passwordSaved": "Password changed successfully.",
+        "passwordSaveError": "Failed to change password. Please try again."
+    },
     "dashboard": {
         "title": "Dashboard",
         "description": "Overview of your business",
