@@ -34,7 +34,20 @@ export default typescriptEslint.config(
             'vue/multi-word-component-names': [
                 'error',
                 {
-                    ignores: ['Form', 'Field', 'Input', 'Select', 'Textarea', 'Toggle', 'Button', 'Card', 'Alert', 'Badge', 'Pagination'],
+                    ignores: [
+                        'Form',
+                        'Field',
+                        'Input',
+                        'Select',
+                        'Textarea',
+                        'Toggle',
+                        'Button',
+                        'Card',
+                        'Alert',
+                        'Badge',
+                        'Pagination',
+                        'Navbar',
+                    ],
                 },
             ],
         },
