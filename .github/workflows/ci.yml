@@ -20,11 +20,13 @@ jobs:
     name: Backend tests
     runs-on: ubuntu-24.04
 
+    env:
+      DB_HOST: 127.0.0.1
+
     services:
       database:
         image: postgres:19-alpine
         env:
-          DB_HOST: 127.0.0.1
           POSTGRES_DB: trade_core_test
           POSTGRES_USER: trade_core
           POSTGRES_PASSWORD: secret
