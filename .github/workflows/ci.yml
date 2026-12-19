@@ -81,5 +81,5 @@ jobs:
         run: |
           npm run typecheck
           npm run lint
-          npm test
+          LARAVEL_BYPASS_ENV_CHECK=1 npm test
           npm run build
