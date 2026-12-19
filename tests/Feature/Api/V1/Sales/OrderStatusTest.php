@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 
@@ -267,5 +268,54 @@ class OrderStatusTest extends ApiTestCase
             'reference'  => $order->number,
             'user_id'    => $user->id,
         ]);
+    }
+
+    public function test_cancellation_rolls_back_all_stock_restorations_when_one_item_fails(): void
+    {
+        [$order, $firstStock, $firstProduct] = $this->createOrderWithItem();
+
+        $secondProduct = Product::factory()->create();
+
+        $secondStock = Stock::factory()->create([
+            'warehouse_id' => $order->warehouse_id,
+            'product_id'   => $secondProduct->id,
+            'quantity'     => '9999999999999999.9999',
+        ]);
+
+        OrderItem::factory()->create([
+            'order_id'    => $order->id,
+            'product_id'  => $secondProduct->id,
+            'quantity'    => '1.0000',
+            'unit_price'  => '50.0000',
+            'total_price' => '50.0000',
+        ]);
+
+        $this->authenticate();
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->postJson("/api/v1/orders/{$order->id}/cancel");
+
+            $this->fail('Expected a database exception.');
+        } catch (QueryException) {
+            // Expected.
+        }
+
+        $this->assertDatabaseHas('orders', [
+            'id'     => $order->id,
+            'status' => OrderStatus::Confirmed->value,
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'id'       => $firstStock->id,
+            'quantity' => '3.0000',
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'id'       => $secondStock->id,
+            'quantity' => '9999999999999999.9999',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 }
