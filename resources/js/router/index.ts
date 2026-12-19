@@ -19,6 +19,14 @@ const router = createRouter({
             meta: { guestOnly: true },
         },
 
+        // Profile
+        {
+            path: '/profile',
+            name: 'profile',
+            component: () => import('@/pages/ProfilePage.vue'),
+            meta: { requiresAuth: true },
+        },
+
         // Users
         {
             path: '/users',

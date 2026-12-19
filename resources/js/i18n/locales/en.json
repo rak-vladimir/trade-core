@@ -159,6 +159,12 @@
             "manager": "Manager"
         }
     },
+    "profile": {
+        "title": "Profile",
+        "description": "View and edit your personal information",
+        "saveError": "Failed to save changes. Please try again.",
+        "saved": "Changes saved successfully."
+    },
     "dashboard": {
         "title": "Dashboard",
         "description": "Overview of your business",
