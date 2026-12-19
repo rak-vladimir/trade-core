@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use App\Services\Inventory\StockMovementService;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -346,6 +347,73 @@ class StockMovementServiceTest extends TestCase
             'product_id'   => $product->id,
             'warehouse_id' => $warehouse->id,
             'quantity'     => '10.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_receipt_rolls_back_stock_when_movement_creation_fails(): void
+    {
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        try {
+            app(StockMovementService::class)->receipt(
+                $product->id,
+                $warehouse->id,
+                '5.0000',
+                PHP_INT_MAX,
+            );
+
+            $this->fail('Expected a database exception.');
+        } catch (QueryException) {
+            // Expected.
+        }
+
+        $this->assertDatabaseMissing('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $warehouse->id,
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_transfer_rolls_back_both_stocks_when_movement_creation_fails(): void
+    {
+        $product = Product::factory()->create();
+
+        $source = Warehouse::factory()->create();
+        $destination = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'   => $product->id,
+            'warehouse_id' => $source->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->transfer(
+                $product->id,
+                $source->id,
+                $destination->id,
+                '4.0000',
+                PHP_INT_MAX,
+            );
+
+            $this->fail('Expected a database exception.');
+        } catch (QueryException) {
+            // Expected.
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $source->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        $this->assertDatabaseMissing('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $destination->id,
         ]);
 
         $this->assertDatabaseCount('stock_movements', 0);
