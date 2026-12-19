@@ -318,4 +318,30 @@ class OrderStatusTest extends ApiTestCase
 
         $this->assertDatabaseCount('stock_movements', 0);
     }
+
+    public function test_restores_stock_for_soft_deleted_product_when_order_is_cancelled(): void
+    {
+        [$order, $stock, $product] = $this->createOrderWithItem();
+
+        $product->delete();
+
+        $user = $this->authenticate();
+
+        $this->postJson("/api/v1/orders/{$order->id}/cancel")
+            ->assertOk()
+            ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
+
+        $this->assertDatabaseHas('stocks', [
+            'id'       => $stock->id,
+            'quantity' => '5.0000',
+        ]);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $product->id,
+            'type'       => 'receipt',
+            'quantity'   => '2.0000',
+            'reference'  => $order->number,
+            'user_id'    => $user->id,
+        ]);
+    }
 }

@@ -67,7 +67,7 @@ class StockMovementService
             $reference,
             $comment,
         ): StockMovement {
-            $product = Product::query()
+            $product = Product::withTrashed()
                 ->with('unit:id,decimal_places')
                 ->whereKey($productId)
                 ->lockForUpdate()
