@@ -198,7 +198,7 @@
     }
 
     .textarea {
-        @apply min-h-24 resize-y;
+        @apply resize-y;
     }
 
     .input-error {

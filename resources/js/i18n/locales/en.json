@@ -291,6 +291,10 @@
             "receipt": "Receipt",
             "write_off": "Write-off",
             "transfer": "Transfer"
-        }
+        },
+        "fromWarehouse": "Source warehouse",
+        "toWarehouse": "Destination warehouse",
+        "createMovement": "Create movement",
+        "saveError": "Unable to create stock movement"
     }
 }

@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import i18n from '@/i18n';
+import { computed, onMounted, ref } from 'vue';
 
 import type { FilterParams } from '@/composables/useFilter';
 import { useFilter } from '@/composables/useFilter';
-import { getProducts } from '@/services/catalog';
-import { getStockMovements } from '@/services/stock';
-import { getWarehouses } from '@/services/warehouse';
-import type { Product } from '@/types/catalog';
+import type { Product, Unit } from '@/types/catalog';
 import type { StockMovement, StockMovementType } from '@/types/stock';
 import type { Warehouse } from '@/types/warehouse';
-import { formatQuantity } from '@/utils/quantity';
-import i18n from '@/i18n';
+import type { FormValue } from '@/types/ui';
 
+import { ApiError } from '@/services/api-errors';
+import { useForm } from '@/composables/useForm';
+import { getProducts, getUnits } from '@/services/catalog';
+import { getStockMovements } from '@/services/stock';
+import { getWarehouses } from '@/services/warehouse';
+import { formatQuantity, getQuantityStep } from '@/utils/quantity';
+
+import Form from '@/components/form/Form.vue';
 import Field from '@/components/form/Field.vue';
 import Select from '@/components/form/Select.vue';
 import Input from '@/components/form/Input.vue';
@@ -19,6 +24,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Button from '@/components/ui/Button.vue';
 import Card from '@/components/ui/Card.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+import Textarea from '@/components/form/Textarea.vue';
 
 interface StockMovementFilters extends Record<string, unknown> {
     type: StockMovementType | null;
@@ -28,21 +34,39 @@ interface StockMovementFilters extends Record<string, unknown> {
     date_to: string;
 }
 
+interface StockOperationForm {
+    operation: StockMovementType;
+    product_id: number | null;
+    quantity: string;
+    from_warehouse_id: number | null;
+    to_warehouse_id: number | null;
+    reference: string;
+    comment: string;
+}
+
 let requestId = 0;
 
+const operationTypes: StockMovementType[] = ['receipt', 'write_off', 'transfer'];
 const movements = ref<StockMovement[]>([]);
 const warehouses = ref<Warehouse[]>([]);
 const products = ref<Product[]>([]);
-
+const units = ref<Unit[]>([]);
 const isLoading = ref(false);
 const error = ref('');
 const filtersError = ref('');
-
+const isFiltersLoading = ref(true);
 const pagination = ref({
     current_page: 1,
     last_page: 1,
     per_page: 15,
     total: 0,
+});
+
+const quantityStep = computed(() => {
+    const product = products.value.find(({ id }) => id === form.product_id);
+    const unit = units.value.find(({ id }) => id === product?.unit_id);
+
+    return unit ? getQuantityStep(unit.decimal_places) : 'any';
 });
 
 const filter = useFilter<StockMovementFilters>({
@@ -65,6 +89,107 @@ const filter = useFilter<StockMovementFilters>({
     },
 });
 
+const form = useForm<StockOperationForm>({
+    operation: 'receipt',
+    product_id: null,
+    quantity: '',
+    from_warehouse_id: null,
+    to_warehouse_id: null,
+    reference: '',
+    comment: '',
+});
+
+const saveError = ref(false);
+
+const operationEndpoints: Record<StockMovementType, string> = {
+    receipt: '/stock-movements/receipts',
+    write_off: '/stock-movements/write-offs',
+    transfer: '/stock-movements/transfers',
+};
+
+const requiredFields = computed(() => {
+    switch (form.operation) {
+        case 'receipt':
+            return ['product_id', 'quantity', 'to_warehouse_id'] as const;
+
+        case 'write_off':
+            return ['product_id', 'quantity', 'from_warehouse_id'] as const;
+
+        case 'transfer':
+            return ['product_id', 'quantity', 'from_warehouse_id', 'to_warehouse_id'] as const;
+
+        default:
+            throw new Error(`Unsupported stock movement type: ${form.operation}`);
+    }
+});
+
+async function submitOperation(): Promise<void> {
+    if (form.processing) {
+        return;
+    }
+
+    saveError.value = false;
+
+    const operation = form.operation;
+
+    form.transform((data) => {
+        const common = {
+            product_id: data.product_id,
+            quantity: data.quantity,
+            reference: data.reference.trim() || null,
+            comment: data.comment.trim() || null,
+        };
+
+        if (operation === 'receipt') {
+            return {
+                ...common,
+                to_warehouse_id: data.to_warehouse_id,
+            };
+        }
+
+        if (operation === 'write_off') {
+            return {
+                ...common,
+                from_warehouse_id: data.from_warehouse_id,
+            };
+        }
+
+        return {
+            ...common,
+            from_warehouse_id: data.from_warehouse_id,
+            to_warehouse_id: data.to_warehouse_id,
+        };
+    });
+
+    try {
+        await form.post(operationEndpoints[operation], {
+            onSuccess: async () => {
+                Object.assign(form, {
+                    product_id: null,
+                    quantity: '',
+                    from_warehouse_id: null,
+                    to_warehouse_id: null,
+                    reference: '',
+                    comment: '',
+                });
+
+                form.defaults();
+
+                const { date_from, date_to, ...params } = filter.queryParams;
+
+                await loadMovements({
+                    ...params,
+                    ...(date_from ? { date_from } : {}),
+                    ...(date_to ? { date_to } : {}),
+                });
+            },
+        });
+    } catch (error: unknown) {
+        if (!(error instanceof ApiError && error.status === 422 && error.hasValidationErrors)) {
+            saveError.value = true;
+        }
+    }
+}
 async function loadMovements(params: FilterParams): Promise<void> {
     const currentRequestId = ++requestId;
 
@@ -93,15 +218,19 @@ async function loadMovements(params: FilterParams): Promise<void> {
 
 async function loadFilters(): Promise<void> {
     try {
-        const [warehouseResponse, productResponse] = await Promise.all([
+        const [warehouseResponse, productResponse, loadedUnits] = await Promise.all([
             getWarehouses({ per_page: 100, sort: 'name', direction: 'asc' }),
             getProducts({ per_page: 100, sort: 'name', direction: 'asc' }),
+            getUnits(),
         ]);
 
         warehouses.value = warehouseResponse.data;
         products.value = productResponse.data;
+        units.value = loadedUnits;
     } catch {
         filtersError.value = 'filtersLoadError';
+    } finally {
+        isFiltersLoading.value = false;
     }
 }
 
@@ -114,6 +243,18 @@ function formatDate(date: string): string {
 
 function warehouseName(warehouse: StockMovement['from_warehouse']): string {
     return warehouse ? `${warehouse.name} (${warehouse.code})` : '—';
+}
+
+function setSourceWarehouse(value: FormValue | undefined): void {
+    const warehouseId = typeof value === 'number' ? value : null;
+
+    form.from_warehouse_id = warehouseId;
+
+    if (form.to_warehouse_id === warehouseId) {
+        form.to_warehouse_id = null;
+    }
+
+    form.clearErrors('from_warehouse_id', 'to_warehouse_id');
 }
 
 onMounted(loadFilters);
@@ -130,6 +271,113 @@ onMounted(loadFilters);
                 {{ $t('stockMovements.description') }}
             </p>
         </div>
+
+        <Card>
+            <Form :form="form" @submit.prevent="submitOperation">
+                <fieldset :disabled="form.processing" class="space-y-5 disabled:opacity-60">
+                    <div class="flex flex-wrap gap-2">
+                        <Button
+                            v-for="type in operationTypes"
+                            :key="type"
+                            :variant="form.operation === type ? 'primary' : 'secondary'"
+                            @click="
+                                form.operation = type;
+                                form.clearErrors();
+                            "
+                        >
+                            {{ $t(`stockMovements.types.${type}`) }}
+                        </Button>
+                    </div>
+
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <Field for="product_id" trans="fields.product" required>
+                            <Select v-model="form.product_id" :placeholder="$t('fields.product')" required>
+                                <template #options>
+                                    <option
+                                        v-for="product in products"
+                                        :key="product.id"
+                                        :value="product.id"
+                                        :disabled="!product.is_active"
+                                    >
+                                        {{ product.name }} ({{ product.sku }})
+                                    </option>
+                                </template>
+                            </Select>
+                        </Field>
+
+                        <Field for="quantity" trans="fields.quantity" required>
+                            <Input
+                                v-model="form.quantity"
+                                type="number"
+                                :min="quantityStep === 'any' ? 0.0001 : quantityStep"
+                                :step="quantityStep"
+                                required
+                            />
+                        </Field>
+
+                        <Field v-if="form.operation !== 'receipt'" for="from_warehouse_id" trans="stockMovements.fromWarehouse" required>
+                            <Select
+                                :model-value="form.from_warehouse_id"
+                                :placeholder="$t('fields.warehouse')"
+                                required
+                                @update:model-value="setSourceWarehouse"
+                            >
+                                <template #options>
+                                    <option
+                                        v-for="warehouse in warehouses"
+                                        :key="warehouse.id"
+                                        :value="warehouse.id"
+                                        :disabled="!warehouse.is_active"
+                                    >
+                                        {{ warehouse.name }} ({{ warehouse.code }})
+                                    </option>
+                                </template>
+                            </Select>
+                        </Field>
+
+                        <Field v-if="form.operation !== 'write_off'" for="to_warehouse_id" trans="stockMovements.toWarehouse" required>
+                            <Select v-model="form.to_warehouse_id" :placeholder="$t('fields.warehouse')" required>
+                                <template #options>
+                                    <option
+                                        v-for="warehouse in warehouses"
+                                        :key="warehouse.id"
+                                        :value="warehouse.id"
+                                        :disabled="
+                                            !warehouse.is_active ||
+                                            (form.operation === 'transfer' && warehouse.id === form.from_warehouse_id)
+                                        "
+                                    >
+                                        {{ warehouse.name }} ({{ warehouse.code }})
+                                    </option>
+                                </template>
+                            </Select>
+                        </Field>
+
+                        <Field for="reference" trans="fields.reference">
+                            <Input v-model.trim="form.reference" />
+                        </Field>
+
+                        <Field for="comment" trans="fields.comment">
+                            <Textarea v-model.trim="form.comment" rows="1" />
+                        </Field>
+                    </div>
+
+                    <Alert v-if="saveError" variant="danger">
+                        {{ $t('stockMovements.saveError') }}
+                    </Alert>
+
+                    <div class="flex justify-end border-t border-gray-200 pt-4">
+                        <Button
+                            type="submit"
+                            :loading="form.processing"
+                            :disabled="!form.filled(...requiredFields) || isFiltersLoading || !!filtersError"
+                        >
+                            {{ $t('stockMovements.createMovement') }}
+                        </Button>
+                    </div>
+                </fieldset>
+            </Form>
+        </Card>
 
         <Card class="space-y-3 p-3">
             <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
