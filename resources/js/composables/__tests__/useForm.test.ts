@@ -44,6 +44,55 @@ describe('useForm', () => {
         });
     });
 
+    it('checks all form fields when no fields are specified', () => {
+        const form = useForm({
+            name: 'John',
+            email: '',
+        });
+
+        expect(form.filled()).toBe(false);
+
+        form.email = 'john@example.com';
+
+        expect(form.filled()).toBe(true);
+    });
+
+    it('checks only the specified form fields', () => {
+        const form = useForm({
+            name: 'John',
+            email: '',
+        });
+
+        expect(form.filled('name')).toBe(true);
+        expect(form.filled('email')).toBe(false);
+        expect(form.filled('name', 'email')).toBe(false);
+    });
+
+    it('treats null, undefined, blank strings and empty arrays as unfilled', () => {
+        const form = useForm({
+            nullable: null as string | null,
+            optional: undefined as string | undefined,
+            blank: '   ',
+            tags: [] as string[],
+        });
+
+        expect(form.filled('nullable')).toBe(false);
+        expect(form.filled('optional')).toBe(false);
+        expect(form.filled('blank')).toBe(false);
+        expect(form.filled('tags')).toBe(false);
+    });
+
+    it('treats false and zero as filled values', () => {
+        const form = useForm({
+            enabled: false,
+            count: 0,
+        });
+
+        expect(form.filled()).toBe(true);
+        expect(form.filled('enabled')).toBe(true);
+        expect(form.filled('count')).toBe(true);
+    });
+
     it('submits all fields by default', async () => {
         const response = { data: { id: 1 } } as AxiosResponse<unknown>;
 

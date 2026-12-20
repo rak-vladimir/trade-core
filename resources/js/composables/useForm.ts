@@ -41,6 +41,8 @@ export interface FormState<T extends object> {
     resetAndClearErrors<K extends keyof T>(...fields: K[]): this;
     setError(field: string, value: string | string[]): this;
     setError(errors: Record<string, string | string[]>): this;
+    filled(): boolean;
+    filled<K extends keyof T>(...fields: K[]): boolean;
 
     submit(method: FormMethod, url: string, options?: FormSubmitOptions): Promise<AxiosResponse<unknown>>;
     get(url: string, options?: FormSubmitOptions): Promise<AxiosResponse<unknown>>;
@@ -156,6 +158,29 @@ export function useForm<T extends object>(initialData: T): Form<T> {
             this.hasErrors = Object.keys(this.errors).length > 0;
 
             return this;
+        },
+
+        filled(...fields: (keyof T)[]): boolean {
+            const data = this.data();
+            const keys = fields.length > 0 ? fields : (Object.keys(defaults) as (keyof T)[]);
+
+            return keys.every((key) => {
+                const value = data[key];
+
+                if (value === null || value === undefined) {
+                    return false;
+                }
+
+                if (typeof value === 'string') {
+                    return value.trim().length > 0;
+                }
+
+                if (Array.isArray(value)) {
+                    return value.length > 0;
+                }
+
+                return true;
+            });
         },
 
         async submit(method: FormMethod, url: string, options: FormSubmitOptions = {}) {
