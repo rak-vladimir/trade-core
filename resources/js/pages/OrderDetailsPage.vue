@@ -4,10 +4,11 @@ import { useRoute } from 'vue-router';
 import i18n from '@/i18n';
 
 import type { Order, OrderStatus } from '@/types/sales';
-import { cancelOrder, getOrder, shipOrder } from '@/services/sales';
+import { cancelOrder, confirmOrder, getOrder, shipOrder } from '@/services/sales';
 import { formatQuantity } from '@/utils/quantity';
 import { formatDate } from '@/utils/date';
 import { formatMoneyValue } from '@/utils/money';
+import { ApiError } from '@/services/api-errors';
 
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -52,7 +53,7 @@ async function loadOrder(): Promise<void> {
     }
 }
 
-async function performAction(action: 'ship' | 'cancel'): Promise<void> {
+async function performAction(action: 'confirm' | 'ship' | 'cancel'): Promise<void> {
     if (!order.value || isProcessing.value) {
         return;
     }
@@ -65,9 +66,26 @@ async function performAction(action: 'ship' | 'cancel'): Promise<void> {
     error.value = '';
 
     try {
-        order.value = action === 'ship' ? await shipOrder(order.value.id) : await cancelOrder(order.value.id);
-    } catch {
-        error.value = 'actionError';
+        switch (action) {
+            case 'confirm':
+                order.value = await confirmOrder(order.value.id);
+                break;
+            case 'ship':
+                order.value = await shipOrder(order.value.id);
+                break;
+            case 'cancel':
+                order.value = await cancelOrder(order.value.id);
+                break;
+        }
+    } catch (exception: unknown) {
+        const insufficientStock =
+            exception instanceof ApiError &&
+            exception.status === 422 &&
+            Object.values(exception.errors).some((messages) =>
+                (Array.isArray(messages) ? messages : [messages]).includes(i18n.global.t('orders.insufficientStockError')),
+            );
+
+        error.value = insufficientStock ? 'insufficientStockError' : 'actionError';
     } finally {
         isProcessing.value = false;
     }
@@ -206,7 +224,13 @@ onMounted(loadOrder);
                 </div>
             </Card>
 
-            <div v-if="order.status === 'confirmed'" class="flex flex-wrap justify-end gap-3">
+            <div v-if="order.status === 'draft'" class="flex justify-end">
+                <Button :disabled="isProcessing" :loading="isProcessing" @click="performAction('confirm')">
+                    {{ $t('orders.confirm') }}
+                </Button>
+            </div>
+
+            <div v-else-if="order.status === 'confirmed'" class="flex flex-wrap justify-end gap-3">
                 <Button variant="danger" :disabled="isProcessing" :loading="isProcessing" @click="performAction('cancel')">
                     {{ $t('orders.cancel') }}
                 </Button>

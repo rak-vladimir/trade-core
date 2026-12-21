@@ -49,6 +49,12 @@ export async function shipOrder(id: number): Promise<Order> {
     return data.data;
 }
 
+export async function confirmOrder(id: number): Promise<Order> {
+    const { data } = await api.post<{ data: Order }>(`/orders/${id}/confirm`);
+
+    return data.data;
+}
+
 export async function cancelOrder(id: number): Promise<Order> {
     const { data } = await api.post<{ data: Order }>(`/orders/${id}/cancel`);
 
