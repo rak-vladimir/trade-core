@@ -94,6 +94,8 @@ Route::prefix('v1')
                         ->name('store');
                     Route::get('/{order}', 'show')
                         ->name('show');
+                    Route::post('/{order}/confirm', 'confirm')
+                        ->name('confirm');
                     Route::post('/{order}/ship', 'ship')
                         ->name('ship');
                     Route::post('/{order}/cancel', 'cancel')

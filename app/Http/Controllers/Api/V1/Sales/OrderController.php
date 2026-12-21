@@ -15,6 +15,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class OrderController extends Controller
 {
+    public function __construct(readonly private OrderService $orderService) {}
+
     public function index(IndexOrderRequest $request): AnonymousResourceCollection
     {
         $filters = $request->validated();
@@ -31,23 +33,23 @@ class OrderController extends Controller
             ])
             ->when(
                 isset($filters['customer_id']),
-                fn ($query) => $query->where('customer_id', $filters['customer_id'])
+                fn($query) => $query->where('customer_id', $filters['customer_id'])
             )
             ->when(
                 isset($filters['warehouse_id']),
-                fn ($query) => $query->where('warehouse_id', $filters['warehouse_id'])
+                fn($query) => $query->where('warehouse_id', $filters['warehouse_id'])
             )
             ->when(
                 isset($filters['status']),
-                fn ($query) => $query->where('status', $filters['status'])
+                fn($query) => $query->where('status', $filters['status'])
             )
             ->when(
                 isset($filters['date_from']),
-                fn ($query) => $query->whereDate('created_at', '>=', $filters['date_from'])
+                fn($query) => $query->whereDate('created_at', '>=', $filters['date_from'])
             )
             ->when(
                 isset($filters['date_to']),
-                fn ($query) => $query->whereDate('created_at', '<=', $filters['date_to'])
+                fn($query) => $query->whereDate('created_at', '<=', $filters['date_to'])
             );
 
         $orders = IndexQueryService::for($query, $filters)
@@ -58,13 +60,11 @@ class OrderController extends Controller
         return OrderResource::collection($orders);
     }
 
-    public function store(
-        StoreOrderRequest $request,
-        OrderService $orderService,
-    ): JsonResponse {
-        $order = $orderService->create(
+    public function store(StoreOrderRequest $request): JsonResponse
+    {
+        $order = $this->orderService->create(
             $request->validated(),
-            (int) $request->user()->id,
+            (int)$request->user()->id,
         );
 
         return new OrderResource($order)
@@ -87,22 +87,24 @@ class OrderController extends Controller
         );
     }
 
-    public function ship(
-        Order $order,
-        OrderService $orderService,
-    ): OrderResource {
+    public function confirm(Order $order): OrderResource
+    {
         return new OrderResource(
-            $orderService->ship($order)
+            $this->orderService->confirm($order)
         );
     }
 
-    public function cancel(
-        Order $order,
-        OrderService $orderService,
-        Request $request,
-    ): OrderResource {
+    public function ship(Order $order, Request $request): OrderResource
+    {
         return new OrderResource(
-            $orderService->cancel($order, (int) $request->user()->id)
+            $this->orderService->ship($order, (int)$request->user()->id)
+        );
+    }
+
+    public function cancel(Order $order): OrderResource
+    {
+        return new OrderResource(
+            $this->orderService->cancel($order)
         );
     }
 }
