@@ -9,8 +9,8 @@ use App\Models\Product;
 use App\Models\Stock;
 use Database\Seeders\CurrencySeeder;
 use Database\Seeders\UnitSeeder;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\ApiTestCase;
 
 class OrderStatusTest extends ApiTestCase
@@ -27,9 +27,11 @@ class OrderStatusTest extends ApiTestCase
         ]);
     }
 
-    public function test_ships_confirmed_order_without_deducting_stock_again(): void
+    public function test_ships_confirmed_order_and_deducts_reserved_stock(): void
     {
-        [$order, $stock] = $this->createOrderWithItem();
+        [$order, $stock, $product] = $this->createOrderWithItem();
+
+        $user = $this->authenticate();
 
         $this->postJson("/api/v1/orders/{$order->id}/ship")
             ->assertOk()
@@ -41,18 +43,27 @@ class OrderStatusTest extends ApiTestCase
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '3.0000',
+            'id'                => $stock->id,
+            'quantity'          => '1.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $order->warehouse_id,
+            'to_warehouse_id'   => null,
+            'type'              => 'write_off',
+            'quantity'          => '2.0000',
+            'reference'         => $order->number,
+            'user_id'           => $user->id,
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 1);
     }
 
-    public function test_cancels_confirmed_order_and_restores_stock(): void
+    public function test_cancels_confirmed_order_and_releases_reservation_without_stock_movement(): void
     {
-        [$order, $stock, $product] = $this->createOrderWithItem();
-
-        $user = $this->authenticate();
+        [$order, $stock] = $this->createOrderWithItem();
 
         $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
@@ -64,24 +75,15 @@ class OrderStatusTest extends ApiTestCase
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '5.0000',
+            'id'                => $stock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id'        => $product->id,
-            'from_warehouse_id' => null,
-            'to_warehouse_id'   => $order->warehouse_id,
-            'type'              => 'receipt',
-            'quantity'          => '2.0000',
-            'reference'         => $order->number,
-            'user_id'           => $user->id,
-        ]);
-
-        $this->assertDatabaseCount('stock_movements', 1);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_cancels_draft_order_without_restoring_stock(): void
+    public function test_cancels_draft_order_without_changing_stock(): void
     {
         [$order, $stock] = $this->createOrderWithItem(OrderStatus::Draft);
 
@@ -90,8 +92,9 @@ class OrderStatusTest extends ApiTestCase
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '3.0000',
+            'id'                => $stock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
         $this->assertDatabaseCount('stock_movements', 0);
@@ -111,16 +114,17 @@ class OrderStatusTest extends ApiTestCase
             ->assertUnprocessable();
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '3.0000',
+            'id'                => $stock->id,
+            'quantity'          => '1.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseCount('stock_movements', 0);
+        $this->assertDatabaseCount('stock_movements', 1);
     }
 
     public function test_rejects_shipping_draft_order(): void
     {
-        [$order] = $this->createOrderWithItem(OrderStatus::Draft);
+        [$order, $stock] = $this->createOrderWithItem(OrderStatus::Draft);
 
         $this->postJson("/api/v1/orders/{$order->id}/ship")
             ->assertUnprocessable();
@@ -129,6 +133,14 @@ class OrderStatusTest extends ApiTestCase
             'id'     => $order->id,
             'status' => OrderStatus::Draft->value,
         ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'id'                => $stock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
     public function test_rejects_status_changes_for_shipped_and_cancelled_orders(): void
@@ -163,41 +175,17 @@ class OrderStatusTest extends ApiTestCase
             ->assertUnauthorized();
     }
 
-    private function createOrderWithItem(OrderStatus $status = OrderStatus::Confirmed): array
-    {
-        $order = Order::factory()
-            ->state(['status' => $status])
-            ->create();
-
-        $product = Product::factory()->create();
-
-        OrderItem::factory()->create([
-            'order_id'    => $order->id,
-            'product_id'  => $product->id,
-            'quantity'    => '2.0000',
-            'unit_price'  => '100.0000',
-            'total_price' => '200.0000',
-        ]);
-
-        $stock = Stock::factory()->create([
-            'warehouse_id' => $order->warehouse_id,
-            'product_id'   => $product->id,
-            'quantity'     => '3.0000',
-        ]);
-
-        return [$order, $stock, $product];
-    }
-
-    public function test_restores_stock_for_all_order_items_when_cancelled(): void
+    public function test_releases_reservations_for_all_order_items_when_cancelled(): void
     {
         [$order, $firstStock, $firstProduct] = $this->createOrderWithItem();
 
         $secondProduct = Product::factory()->create();
 
         $secondStock = Stock::factory()->create([
-            'warehouse_id' => $order->warehouse_id,
-            'product_id'   => $secondProduct->id,
-            'quantity'     => '7.0000',
+            'warehouse_id'      => $order->warehouse_id,
+            'product_id'        => $secondProduct->id,
+            'quantity'          => '7.0000',
+            'reserved_quantity' => '3.0000',
         ]);
 
         OrderItem::factory()->create([
@@ -208,78 +196,56 @@ class OrderStatusTest extends ApiTestCase
             'total_price' => '150.0000',
         ]);
 
-        $user = $this->authenticate();
-
         $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $firstStock->id,
-            'quantity' => '5.0000',
+            'id'                => $firstStock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $secondStock->id,
-            'quantity' => '10.0000',
+            'id'                => $secondStock->id,
+            'quantity'          => '7.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $firstProduct->id,
-            'type'       => 'receipt',
-            'quantity'   => '2.0000',
-            'reference'  => $order->number,
-            'user_id'    => $user->id,
-        ]);
-
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $secondProduct->id,
-            'type'       => 'receipt',
-            'quantity'   => '3.0000',
-            'reference'  => $order->number,
-            'user_id'    => $user->id,
-        ]);
-
-        $this->assertDatabaseCount('stock_movements', 2);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_restores_stock_for_inactive_product_and_warehouse_when_order_is_cancelled(): void
+    public function test_releases_reservation_for_inactive_product_and_warehouse(): void
     {
         [$order, $stock, $product] = $this->createOrderWithItem();
 
         $product->update(['is_active' => false]);
         $order->warehouse()->update(['is_active' => false]);
 
-        $user = $this->authenticate();
-
         $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '5.0000',
+            'id'                => $stock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $product->id,
-            'type'       => 'receipt',
-            'quantity'   => '2.0000',
-            'reference'  => $order->number,
-            'user_id'    => $user->id,
-        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_cancellation_rolls_back_all_stock_restorations_when_one_item_fails(): void
+    public function test_cancellation_rolls_back_all_reservation_releases_when_one_item_fails(): void
     {
-        [$order, $firstStock, $firstProduct] = $this->createOrderWithItem();
+        [$order, $firstStock] = $this->createOrderWithItem();
 
         $secondProduct = Product::factory()->create();
 
         $secondStock = Stock::factory()->create([
-            'warehouse_id' => $order->warehouse_id,
-            'product_id'   => $secondProduct->id,
-            'quantity'     => '9999999999999999.9999',
+            'warehouse_id'      => $order->warehouse_id,
+            'product_id'        => $secondProduct->id,
+            'quantity'          => '5.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
         OrderItem::factory()->create([
@@ -296,8 +262,8 @@ class OrderStatusTest extends ApiTestCase
         try {
             $this->postJson("/api/v1/orders/{$order->id}/cancel");
 
-            $this->fail('Expected a database exception.');
-        } catch (QueryException) {
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException) {
             // Expected.
         }
 
@@ -307,41 +273,66 @@ class OrderStatusTest extends ApiTestCase
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $firstStock->id,
-            'quantity' => '3.0000',
+            'id'                => $firstStock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '2.0000',
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $secondStock->id,
-            'quantity' => '9999999999999999.9999',
+            'id'                => $secondStock->id,
+            'quantity'          => '5.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_restores_stock_for_soft_deleted_product_when_order_is_cancelled(): void
+    public function test_releases_reservation_for_soft_deleted_product(): void
     {
         [$order, $stock, $product] = $this->createOrderWithItem();
 
         $product->delete();
-
-        $user = $this->authenticate();
 
         $this->postJson("/api/v1/orders/{$order->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
         $this->assertDatabaseHas('stocks', [
-            'id'       => $stock->id,
-            'quantity' => '5.0000',
+            'id'                => $stock->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id' => $product->id,
-            'type'       => 'receipt',
-            'quantity'   => '2.0000',
-            'reference'  => $order->number,
-            'user_id'    => $user->id,
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    private function createOrderWithItem(
+        OrderStatus $status = OrderStatus::Confirmed,
+    ): array
+    {
+        $order = Order::factory()
+            ->state(['status' => $status])
+            ->create();
+
+        $product = Product::factory()->create();
+
+        OrderItem::factory()->create([
+            'order_id'    => $order->id,
+            'product_id'  => $product->id,
+            'quantity'    => '2.0000',
+            'unit_price'  => '100.0000',
+            'total_price' => '200.0000',
         ]);
+
+        $stock = Stock::factory()->create([
+            'warehouse_id'      => $order->warehouse_id,
+            'product_id'        => $product->id,
+            'quantity'          => '3.0000',
+            'reserved_quantity' => $status === OrderStatus::Confirmed
+                ? '2.0000'
+                : '0.0000',
+        ]);
+
+        return [$order, $stock, $product];
     }
 }

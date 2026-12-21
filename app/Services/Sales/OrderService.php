@@ -10,6 +10,7 @@ use App\Models\Warehouse;
 use App\Rules\PositiveQuantity;
 use App\Rules\QuantityDecimalPlaces;
 use App\Services\Inventory\StockMovementService;
+use App\Services\Inventory\StockReservationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -18,7 +19,8 @@ use Illuminate\Validation\ValidationException;
 readonly class OrderService
 {
     public function __construct(
-        private StockMovementService $stockMovementService,
+        private StockMovementService    $stockMovementService,
+        private StockReservationService $stockReservationService,
     ) {}
 
     public function create(array $data, int $userId): Order
@@ -81,12 +83,10 @@ readonly class OrderService
                 ]);
             }
 
-            // DECIMAL(20, 4): maximum 16 integer digits and 4 decimal places.
             $maxAmount = '9999999999999999.9999';
             $orderTotal = '0.0000';
             $orderItems = [];
 
-            // Calculate and validate all amounts before modifying inventory.
             foreach ($data['items'] as $index => $item) {
                 $productId = (int)$item['product_id'];
                 $product = $products->get($productId);
@@ -104,7 +104,7 @@ readonly class OrderService
 
                 $totalPrice = bcround(
                     bcmul($quantity, $product->price, 8),
-                    4
+                    4,
                 );
 
                 if (bccomp($totalPrice, $maxAmount, 4) > 0) {
@@ -135,28 +135,16 @@ readonly class OrderService
                 'currency_id'  => $currencyIds->first(),
                 'warehouse_id' => $warehouse->id,
                 'user_id'      => $userId,
-                'status'       => OrderStatus::Confirmed,
+                'status'       => OrderStatus::Draft,
                 'total_amount' => $orderTotal,
                 'comment'      => $data['comment'] ?? null,
             ]);
 
             foreach ($orderItems as $item) {
-                $product = $item['product'];
-
-                $this->stockMovementService->writeOff(
-                    productId: $item['product_id'],
-                    warehouseId: $warehouse->id,
-                    quantity: $item['quantity'],
-                    userId: $userId,
-                    reference: $order->number,
-                    comment: 'Order ' . $order->number,
-                    errorField: 'items',
-                );
-
                 $order->items()->create([
                     'product_id'  => $item['product_id'],
                     'quantity'    => $item['quantity'],
-                    'unit_price'  => $product->price,
+                    'unit_price'  => $item['product']->price,
                     'total_price' => $item['total_price'],
                 ]);
             }
@@ -165,9 +153,88 @@ readonly class OrderService
         });
     }
 
-    public function ship(Order $order): Order
+    public function confirm(Order $order): Order
     {
         return DB::transaction(function () use ($order) {
+            $order = Order::query()
+                ->lockForUpdate()
+                ->findOrFail($order->id);
+
+            if ($order->status !== OrderStatus::Draft) {
+                throw ValidationException::withMessages([
+                    'status' => 'This order cannot be confirmed.',
+                ]);
+            }
+
+            $customer = Customer::query()
+                ->whereKey($order->customer_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$customer || !$customer->is_active) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'The selected customer is unavailable.',
+                ]);
+            }
+
+            $items = $order->items()
+                ->orderBy('product_id')
+                ->get();
+
+            $productIds = $items->pluck('product_id')->all();
+
+            $products = Product::query()
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($products->count() !== count($productIds)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Some products are unavailable.',
+                ]);
+            }
+
+            foreach ($products as $product) {
+                if (!$product->is_active || $product->trashed()) {
+                    throw ValidationException::withMessages([
+                        'items' => "Product ID {$product->id} is unavailable.",
+                    ]);
+                }
+            }
+
+            $warehouse = Warehouse::query()
+                ->whereKey($order->warehouse_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$warehouse || !$warehouse->is_active) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'The selected warehouse is unavailable.',
+                ]);
+            }
+
+            foreach ($items as $item) {
+                $this->stockReservationService->reserve(
+                    productId: $item->product_id,
+                    warehouseId: $order->warehouse_id,
+                    quantity: $item->quantity,
+                    errorField: 'items',
+                );
+            }
+
+            $order->update([
+                'status' => OrderStatus::Confirmed,
+            ]);
+
+            return $this->loadOrderRelations($order);
+        });
+    }
+
+    public function ship(Order $order, int $userId): Order
+    {
+        return DB::transaction(function () use ($order, $userId) {
             $order = Order::query()
                 ->lockForUpdate()
                 ->findOrFail($order->id);
@@ -178,6 +245,21 @@ readonly class OrderService
                 ]);
             }
 
+            $items = $order->items()
+                ->orderBy('product_id')
+                ->get();
+
+            foreach ($items as $item) {
+                $this->stockMovementService->writeOffReserved(
+                    productId: $item->product_id,
+                    warehouseId: $order->warehouse_id,
+                    quantity: $item->quantity,
+                    userId: $userId,
+                    reference: $order->number,
+                    comment: "Shipment of order {$order->number}",
+                );
+            }
+
             $order->update([
                 'status' => OrderStatus::Shipped,
             ]);
@@ -186,9 +268,9 @@ readonly class OrderService
         });
     }
 
-    public function cancel(Order $order, int $userId): Order
+    public function cancel(Order $order): Order
     {
-        return DB::transaction(function () use ($order, $userId) {
+        return DB::transaction(function () use ($order) {
             $order = Order::query()
                 ->lockForUpdate()
                 ->findOrFail($order->id);
@@ -205,13 +287,10 @@ readonly class OrderService
                     ->get();
 
                 foreach ($items as $item) {
-                    $this->stockMovementService->restoreForCancelledOrder(
+                    $this->stockReservationService->release(
                         productId: $item->product_id,
                         warehouseId: $order->warehouse_id,
                         quantity: $item->quantity,
-                        userId: $userId,
-                        reference: $order->number,
-                        comment: "Cancellation of order {$order->number}",
                     );
                 }
             }

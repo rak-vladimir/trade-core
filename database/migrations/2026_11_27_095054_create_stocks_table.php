@@ -21,7 +21,11 @@ return new class extends Migration {
                 ->constrained()
                 ->restrictOnDelete();
 
-            $table->decimal('quantity', 20, 4)->default(0);
+            $table->decimal('quantity', 20, 4)
+                ->default(0);
+
+            $table->decimal('reserved_quantity', 20, 4)
+                ->default(0);
 
             $table->timestamps();
 
@@ -33,6 +37,18 @@ return new class extends Migration {
             ALTER TABLE stocks
             ADD CONSTRAINT stocks_quantity_non_negative
             CHECK (quantity >= 0)
+        ');
+
+        DB::statement('
+            ALTER TABLE stocks
+            ADD CONSTRAINT stocks_reserved_quantity_non_negative
+            CHECK (reserved_quantity >= 0)
+        ');
+
+        DB::statement('
+            ALTER TABLE stocks
+            ADD CONSTRAINT stocks_reserved_quantity_lte_quantity
+            CHECK (reserved_quantity <= quantity)
         ');
     }
 

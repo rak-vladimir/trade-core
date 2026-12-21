@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'warehouse_id',
     'product_id',
-    'quantity'
+    'quantity',
+    'reserved_quantity',
 ])]
 class Stock extends Model
 {
@@ -19,7 +20,8 @@ class Stock extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'decimal:4',
+            'quantity'          => 'decimal:4',
+            'reserved_quantity' => 'decimal:4',
         ];
     }
 

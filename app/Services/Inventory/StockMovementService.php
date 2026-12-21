@@ -125,8 +125,85 @@ class StockMovementService
 
             $updated = Stock::query()
                 ->whereKey($stock->id)
-                ->where('quantity', '>=', $quantity)
+                ->whereRaw('(quantity - reserved_quantity) >= ?', [$quantity])
                 ->decrement('quantity', $quantity);
+
+            if ($updated !== 1) {
+                $this->throwInsufficientStock($errorField);
+            }
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: $warehouseId,
+                toWarehouseId: null,
+                type: 'write_off',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+            );
+        });
+    }
+
+    public function writeOffReserved(
+        int     $productId,
+        int     $warehouseId,
+        string  $quantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+        string  $errorField = 'items',
+    ): StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $quantity,
+            $userId,
+            $reference,
+            $comment,
+            $errorField,
+        ): StockMovement {
+            $product = $this->lockActiveProduct($productId);
+
+            $this->validateQuantity($product, $quantity, $errorField);
+
+            $this->lockActiveWarehouses([
+                $warehouseId => 'from_warehouse_id',
+            ]);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stock) {
+                $this->throwInsufficientStock($errorField);
+            }
+
+            // Оба значения изменяются одним SQL UPDATE:
+            // это сохраняет CHECK reserved_quantity <= quantity.
+            $updated = DB::update(
+                '
+                UPDATE stocks
+                SET
+                    quantity = quantity - ?,
+                    reserved_quantity = reserved_quantity - ?,
+                    updated_at = ?
+                WHERE id = ?
+                    AND quantity >= ?
+                    AND reserved_quantity >= ?
+            ',
+                [
+                    $quantity,
+                    $quantity,
+                    now(),
+                    $stock->id,
+                    $quantity,
+                    $quantity,
+                ],
+            );
 
             if ($updated !== 1) {
                 $this->throwInsufficientStock($errorField);
@@ -204,7 +281,7 @@ class StockMovementService
 
             $updated = Stock::query()
                 ->whereKey($sourceStock->id)
-                ->where('quantity', '>=', $quantity)
+                ->whereRaw('(quantity - reserved_quantity) >= ?', [$quantity])
                 ->decrement('quantity', $quantity);
 
             if ($updated !== 1) {

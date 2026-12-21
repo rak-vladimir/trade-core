@@ -418,4 +418,158 @@ class StockMovementServiceTest extends TestCase
 
         $this->assertDatabaseCount('stock_movements', 0);
     }
+
+    public function test_write_off_cannot_consume_reserved_stock(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->writeOff(
+                $product->id,
+                $warehouse->id,
+                '4.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_transfer_cannot_consume_reserved_stock(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $source = Warehouse::factory()->create();
+        $destination = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'        => $product->id,
+            'warehouse_id'      => $source->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->transfer(
+                $product->id,
+                $source->id,
+                $destination->id,
+                '4.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'        => $product->id,
+            'warehouse_id'      => $source->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        $this->assertDatabaseMissing('stocks', [
+            'product_id'   => $product->id,
+            'warehouse_id' => $destination->id,
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_write_off_reserved_decreases_physical_and_reserved_quantities(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '4.0000',
+        ]);
+
+        $movement = app(StockMovementService::class)->writeOffReserved(
+            $product->id,
+            $warehouse->id,
+            '3.0000',
+            $user->id,
+            reference: 'ORD-TEST',
+        );
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '7.0000',
+            'reserved_quantity' => '1.0000',
+        ]);
+
+        $this->assertDatabaseHas('stock_movements', [
+            'id'                => $movement->id,
+            'product_id'        => $product->id,
+            'from_warehouse_id' => $warehouse->id,
+            'to_warehouse_id'   => null,
+            'type'              => 'write_off',
+            'quantity'          => '3.0000',
+            'reference'         => 'ORD-TEST',
+        ]);
+    }
+
+    public function test_write_off_reserved_rejects_quantity_exceeding_reservation(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        Stock::factory()->create([
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '2.0000',
+        ]);
+
+        try {
+            app(StockMovementService::class)->writeOffReserved(
+                $product->id,
+                $warehouse->id,
+                '3.0000',
+                $user->id,
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('stocks', [
+            'product_id'        => $product->id,
+            'warehouse_id'      => $warehouse->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '2.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
 }

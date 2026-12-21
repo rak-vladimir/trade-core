@@ -39,7 +39,7 @@ class OrderStoreTest extends ApiTestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_creates_order_and_deducts_stock(): void
+    public function test_creates_order_without_changing_stock(): void
     {
         $user = $this->authenticate();
         $customer = Customer::factory()->create();
@@ -66,7 +66,7 @@ class OrderStoreTest extends ApiTestCase
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.status', 'confirmed')
+            ->assertJsonPath('data.status', 'draft')
             ->assertJsonPath('data.currency.id', $product->currency_id)
             ->assertJsonPath('data.items.0.product.id', $product->id);
 
@@ -78,7 +78,7 @@ class OrderStoreTest extends ApiTestCase
             'warehouse_id' => $warehouse->id,
             'user_id'      => $user->id,
             'currency_id'  => $product->currency_id,
-            'status'       => 'confirmed',
+            'status'       => 'draft',
             'total_amount' => '25.0000',
         ]);
 
@@ -91,24 +91,19 @@ class OrderStoreTest extends ApiTestCase
         ]);
 
         $this->assertDatabaseHas('stocks', [
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $product->id,
-            'quantity'     => '8.0000',
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $product->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
-        $this->assertDatabaseHas('stock_movements', [
-            'product_id'        => $product->id,
-            'from_warehouse_id' => $warehouse->id,
-            'to_warehouse_id'   => null,
-            'type'              => 'write_off',
-            'quantity'          => '2.0000',
-            'reference'         => $order->number,
-            'user_id'           => $user->id,
-        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_rejects_order_creation_when_stock_is_insufficient(): void
+    public function test_rejects_order_confirmation_when_stock_is_insufficient(): void
     {
+        $this->authenticate();
+
         $customer = Customer::factory()->create();
         $warehouse = Warehouse::factory()->create();
         $product = Product::factory()->create();
@@ -119,7 +114,7 @@ class OrderStoreTest extends ApiTestCase
             'quantity'     => '1.0000',
         ]);
 
-        $response = $this->postJson('/api/v1/orders', [
+        $this->postJson('/api/v1/orders', [
             'customer_id'  => $customer->id,
             'warehouse_id' => $warehouse->id,
             'items'        => [
@@ -128,19 +123,140 @@ class OrderStoreTest extends ApiTestCase
                     'quantity'   => '2.0000',
                 ],
             ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'draft');
+
+        $order = Order::query()->firstOrFail();
+
+        $this->postJson("/api/v1/orders/{$order->id}/confirm")
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('orders', [
+            'id'     => $order->id,
+            'status' => 'draft',
         ]);
-
-        $response->assertUnprocessable();
-
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('order_items', 0);
-        $this->assertDatabaseCount('stock_movements', 0);
 
         $this->assertDatabaseHas('stocks', [
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $product->id,
+            'quantity'          => '1.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_rejects_order_confirmation_without_stock_record(): void
+    {
+        $this->authenticate();
+
+        $customer = Customer::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '1.0000',
+                ],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'draft');
+
+        $order = Order::query()->firstOrFail();
+
+        $this->postJson("/api/v1/orders/{$order->id}/confirm")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('items');
+
+        $this->assertDatabaseHas('orders', [
+            'id'     => $order->id,
+            'status' => 'draft',
+        ]);
+
+        $this->assertDatabaseCount('order_items', 1);
+        $this->assertDatabaseCount('stock_movements', 0);
+
+        $this->assertDatabaseMissing('stocks', [
             'warehouse_id' => $warehouse->id,
             'product_id'   => $product->id,
+        ]);
+    }
+
+    public function test_rolls_back_order_confirmation_when_any_product_has_insufficient_stock(): void
+    {
+        $this->authenticate();
+
+        $customer = Customer::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $currency = Currency::query()->firstOrFail();
+
+        $firstProduct = Product::factory()->create([
+            'currency_id' => $currency->id,
+        ]);
+
+        $secondProduct = Product::factory()->create([
+            'currency_id' => $currency->id,
+        ]);
+
+        Stock::factory()->create([
+            'warehouse_id' => $warehouse->id,
+            'product_id'   => $firstProduct->id,
+            'quantity'     => '10.0000',
+        ]);
+
+        Stock::factory()->create([
+            'warehouse_id' => $warehouse->id,
+            'product_id'   => $secondProduct->id,
             'quantity'     => '1.0000',
         ]);
+
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $firstProduct->id,
+                    'quantity'   => '2.0000',
+                ],
+                [
+                    'product_id' => $secondProduct->id,
+                    'quantity'   => '2.0000',
+                ],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'draft');
+
+        $order = Order::query()->firstOrFail();
+
+        $this->postJson("/api/v1/orders/{$order->id}/confirm")
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('orders', [
+            'id'     => $order->id,
+            'status' => 'draft',
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $firstProduct->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $secondProduct->id,
+            'quantity'          => '1.0000',
+            'reserved_quantity' => '0.0000',
+        ]);
+
+        $this->assertDatabaseCount('order_items', 2);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
     public function test_rejects_order_with_products_in_different_currencies(): void
@@ -360,94 +476,6 @@ class OrderStoreTest extends ApiTestCase
         }
     }
 
-    public function test_rejects_order_creation_without_stock_record(): void
-    {
-        $customer = Customer::factory()->create();
-        $warehouse = Warehouse::factory()->create();
-        $product = Product::factory()->create();
-
-        $this->postJson('/api/v1/orders', [
-            'customer_id'  => $customer->id,
-            'warehouse_id' => $warehouse->id,
-            'items'        => [
-                [
-                    'product_id' => $product->id,
-                    'quantity'   => '1.0000',
-                ],
-            ],
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('items');
-
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('order_items', 0);
-        $this->assertDatabaseCount('stock_movements', 0);
-        $this->assertDatabaseMissing('stocks', [
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $product->id,
-        ]);
-    }
-
-    public function test_rolls_back_order_creation_when_any_product_has_insufficient_stock(): void
-    {
-        $customer = Customer::factory()->create();
-        $warehouse = Warehouse::factory()->create();
-
-        $currency = Currency::query()->firstOrFail();
-
-        $firstProduct = Product::factory()->create([
-            'currency_id' => $currency->id,
-        ]);
-
-        $secondProduct = Product::factory()->create([
-            'currency_id' => $currency->id,
-        ]);
-
-        Stock::factory()->create([
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $firstProduct->id,
-            'quantity'     => '10.0000',
-        ]);
-
-        Stock::factory()->create([
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $secondProduct->id,
-            'quantity'     => '1.0000',
-        ]);
-
-        $this->postJson('/api/v1/orders', [
-            'customer_id'  => $customer->id,
-            'warehouse_id' => $warehouse->id,
-            'items'        => [
-                [
-                    'product_id' => $firstProduct->id,
-                    'quantity'   => '2.0000',
-                ],
-                [
-                    'product_id' => $secondProduct->id,
-                    'quantity'   => '2.0000',
-                ],
-            ],
-        ])
-            ->assertUnprocessable();
-
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('order_items', 0);
-        $this->assertDatabaseCount('stock_movements', 0);
-
-        $this->assertDatabaseHas('stocks', [
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $firstProduct->id,
-            'quantity'     => '10.0000',
-        ]);
-
-        $this->assertDatabaseHas('stocks', [
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $secondProduct->id,
-            'quantity'     => '1.0000',
-        ]);
-    }
-
     public function test_rejects_duplicate_products_in_order(): void
     {
         $customer = Customer::factory()->create();
@@ -559,18 +587,20 @@ class OrderStoreTest extends ApiTestCase
             ],
         ])
             ->assertCreated()
+            ->assertJsonPath('data.status', 'draft')
             ->assertJsonPath('data.items.0.quantity', '0.0001')
             ->assertJsonPath('data.items.0.total_price', '0.0100');
 
         $this->assertDatabaseHas('stocks', [
-            'warehouse_id' => $warehouse->id,
-            'product_id'   => $product->id,
-            'quantity'     => '0.9999',
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $product->id,
+            'quantity'          => '1.0000',
+            'reserved_quantity' => '0.0000',
         ]);
 
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('order_items', 1);
-        $this->assertDatabaseCount('stock_movements', 1);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
     public function test_validates_order_quantity_precision_against_product_unit(): void
@@ -616,5 +646,53 @@ class OrderStoreTest extends ApiTestCase
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('items.0.quantity');
         }
+    }
+
+    public function test_confirms_order_and_reserves_stock(): void
+    {
+        $this->authenticate();
+
+        $customer = Customer::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $product = Product::factory()->create();
+
+        $stock = Stock::factory()->create([
+            'warehouse_id'      => $warehouse->id,
+            'product_id'        => $product->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '3.0000',
+        ]);
+
+        $this->postJson('/api/v1/orders', [
+            'customer_id'  => $customer->id,
+            'warehouse_id' => $warehouse->id,
+            'items'        => [
+                [
+                    'product_id' => $product->id,
+                    'quantity'   => '4.0000',
+                ],
+            ],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'draft');
+
+        $order = Order::query()->firstOrFail();
+
+        $this->postJson("/api/v1/orders/{$order->id}/confirm")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'confirmed');
+
+        $this->assertDatabaseHas('orders', [
+            'id'     => $order->id,
+            'status' => 'confirmed',
+        ]);
+
+        $this->assertDatabaseHas('stocks', [
+            'id'                => $stock->id,
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 }
