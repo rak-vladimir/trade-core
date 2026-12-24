@@ -133,7 +133,9 @@
         "type": "Movement type",
         "reference": "Reference",
         "role": "Role",
-        "password": "Password"
+        "password": "Password",
+        "reservedQuantity": "Reserved",
+        "availableQuantity": "Available"
     },
     "statuses": {
         "active": "Active",
@@ -233,7 +235,7 @@
     },
     "stocks": {
         "title": "Stock balances",
-        "description": "Current product stock balances across warehouses",
+        "description": "Physical, reserved and available product quantities across warehouses",
         "empty": "No stock balances found",
         "loadError": "Unable to load stock balances",
         "filtersLoadError": "Unable to load filter data",

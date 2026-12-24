@@ -182,6 +182,8 @@ onMounted(loadFilterOptions);
                             <th class="px-6 py-4">{{ $t('fields.sku') }}</th>
                             <th class="px-6 py-4">{{ $t('fields.product') }}</th>
                             <th class="px-6 py-4 text-right">{{ $t('fields.quantity') }}</th>
+                            <th class="px-6 py-4 text-right">{{ $t('fields.reservedQuantity') }}</th>
+                            <th class="px-6 py-4 text-right">{{ $t('fields.availableQuantity') }}</th>
                         </tr>
                     </thead>
 
@@ -205,16 +207,24 @@ onMounted(loadFilterOptions);
                                     {{ $t(`units.${stock.product.unit.code}.name`) }}
                                 </span>
                             </td>
+
+                            <td class="px-6 py-4 text-right text-gray-600 tabular-nums">
+                                {{ formatQuantity(stock.reserved_quantity, stock.product.unit.decimal_places) }}
+                            </td>
+
+                            <td class="px-6 py-4 text-right font-medium tabular-nums">
+                                {{ formatQuantity(stock.available_quantity, stock.product.unit.decimal_places) }}
+                            </td>
                         </tr>
 
                         <tr v-if="!isLoading && stocks.length === 0">
-                            <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('stocks.empty') }}
                             </td>
                         </tr>
 
                         <tr v-if="isLoading && stocks.length === 0">
-                            <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                            <td colspan="6" class="px-6 py-12 text-center text-gray-500">
                                 {{ $t('common.loading') }}
                             </td>
                         </tr>

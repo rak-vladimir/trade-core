@@ -53,32 +53,15 @@ const stocks = ref<Stock[]>([]);
 const stocksLoading = ref(false);
 const stockLoadError = ref(false);
 
-const availableProducts = computed(() =>
-    products.value.filter((product) =>
-        stocks.value.some((stock) => stock.product.id === product.id && (parseDecimal(stock.quantity) ?? 0n) > 0n),
-    ),
-);
+const availableProducts = computed(() => products.value);
 
 function getAvailableQuantity(productId: number | null): string {
     if (productId === null) {
         return '0';
     }
 
-    return stocks.value.find((stock) => stock.product.id === productId)?.quantity ?? '0';
+    return stocks.value.find((stock) => stock.product.id === productId)?.available_quantity ?? '0';
 }
-
-const hasInsufficientStock = computed(() =>
-    form.items.some((item) => {
-        if (item.product_id === null) {
-            return false;
-        }
-
-        const quantity = parseDecimal(item.quantity);
-        const available = parseDecimal(getAvailableQuantity(item.product_id));
-
-        return quantity === null || quantity <= 0n || available === null || quantity > available;
-    }),
-);
 
 let nextItemKey = 0;
 
@@ -139,7 +122,7 @@ const currency = computed(() => {
     return product ? (catalog.currenciesById.get(product.currency_id) ?? null) : null;
 });
 
-async function changeWarehouse(warehouseId: number | null, confirmMessage: (count: number) => string): Promise<void> {
+async function changeWarehouse(warehouseId: number | null): Promise<void> {
     if (warehouseId === form.warehouse_id || stocksLoading.value || warehouseId === null) {
         return;
     }
@@ -161,37 +144,7 @@ async function changeWarehouse(warehouseId: number | null, confirmMessage: (coun
             nextStocks.push(...response.data);
         }
 
-        const positiveStocks = nextStocks.filter((stock) => (parseDecimal(stock.quantity) ?? 0n) > 0n);
-
-        const unavailableItems = form.items.filter((item) => {
-            if (item.product_id === null) {
-                return false;
-            }
-
-            const stock = positiveStocks.find((entry) => entry.product.id === item.product_id);
-            const quantity = parseDecimal(item.quantity);
-            const available = parseDecimal(stock?.quantity ?? '0');
-
-            return quantity === null || available === null || quantity > available;
-        });
-
-        if (unavailableItems.length > 0 && !window.confirm(confirmMessage(unavailableItems.length))) {
-            return;
-        }
-
-        if (unavailableItems.length > 0) {
-            const unavailableKeys = new Set(unavailableItems.map((item) => item.key));
-
-            form.items = form.items.filter((item) => !unavailableKeys.has(item.key));
-
-            if (form.items.length === 0) {
-                form.items.push(createOrderItem());
-            }
-
-            form.clearErrors('items');
-        }
-
-        stocks.value = positiveStocks;
+        stocks.value = nextStocks;
         form.warehouse_id = warehouseId;
     } catch {
         stockLoadError.value = true;
@@ -234,14 +187,7 @@ async function loadData(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-    if (
-        isLoading.value ||
-        error.value === 'loadError' ||
-        form.processing ||
-        hasMixedCurrencies.value ||
-        hasInsufficientStock.value ||
-        !form.warehouse_id
-    ) {
+    if (isLoading.value || error.value === 'loadError' || form.processing || hasMixedCurrencies.value || !form.warehouse_id) {
         return;
     }
 
@@ -309,9 +255,7 @@ onMounted(loadData);
                                 :model-value="form.warehouse_id"
                                 :placeholder="$t('fields.warehouse')"
                                 :disabled="stocksLoading"
-                                @update:model-value="
-                                    changeWarehouse($event as number | null, (count) => $t('orders.warehouseChangeConfirm', { count }))
-                                "
+                                @update:model-value="changeWarehouse($event as number | null)"
                             >
                                 <template #options>
                                     <option v-for="warehouse in warehouses" :key="warehouse.id" :value="warehouse.id">
@@ -366,13 +310,7 @@ onMounted(loadData);
                             </Field>
 
                             <Field :for="`items.${index}.quantity`" trans="fields.quantity" required>
-                                <Input
-                                    v-model="item.quantity"
-                                    type="number"
-                                    :min="quantitySteps[index]"
-                                    :max="getAvailableQuantity(item.product_id)"
-                                    :step="quantitySteps[index]"
-                                />
+                                <Input v-model="item.quantity" type="number" :min="quantitySteps[index]" :step="quantitySteps[index]" />
                             </Field>
 
                             <Button type="button" variant="danger" :disabled="form.items.length === 1" @click="removeItem(index)">
@@ -397,10 +335,6 @@ onMounted(loadData);
 
                         <Alert v-if="hasMixedCurrencies" variant="danger">
                             {{ $t('orders.mixedCurrenciesError') }}
-                        </Alert>
-
-                        <Alert v-if="hasInsufficientStock" variant="danger">
-                            {{ $t('orders.insufficientStockError') }}
                         </Alert>
 
                         <div v-if="!hasMixedCurrencies" class="flex justify-end border-t border-gray-200 pt-4">
@@ -433,11 +367,7 @@ onMounted(loadData);
                             type="submit"
                             :loading="form.processing"
                             :disabled="
-                                form.processing ||
-                                !form.warehouse_id ||
-                                hasMixedCurrencies ||
-                                hasInsufficientStock ||
-                                form.items.some((item) => !item.product_id)
+                                form.processing || !form.warehouse_id || hasMixedCurrencies || form.items.some((item) => !item.product_id)
                             "
                         >
                             {{ $t('orders.create') }}

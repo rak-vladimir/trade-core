@@ -57,6 +57,20 @@ class StockIndexTest extends ApiTestCase
             ->assertJsonMissingPath('data.0.product.unit.is_active');
     }
 
+    public function test_returns_reserved_and_available_quantities(): void
+    {
+        Stock::factory()->create([
+            'quantity'          => '10.0000',
+            'reserved_quantity' => '7.0000',
+        ]);
+
+        $this->getJson('/api/v1/stocks')
+            ->assertOk()
+            ->assertJsonPath('data.0.quantity', '10.0000')
+            ->assertJsonPath('data.0.reserved_quantity', '7.0000')
+            ->assertJsonPath('data.0.available_quantity', '3.0000');
+    }
+
     public function test_filters_stocks_by_warehouse(): void
     {
         $warehouse = Warehouse::factory()->create();
