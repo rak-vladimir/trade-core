@@ -20,16 +20,22 @@ class StockResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'         => $this->id,
-            'warehouse'  => WarehouseReferenceResource::make(
+            'id'                 => $this->id,
+            'warehouse'          => WarehouseReferenceResource::make(
                 $this->whenLoaded('warehouse'),
             ),
-            'product'    => ProductReferenceResource::make(
+            'product'            => ProductReferenceResource::make(
                 $this->whenLoaded('product'),
             ),
-            'quantity'   => $this->quantity,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'quantity'           => $this->quantity,
+            'reserved_quantity'  => $this->reserved_quantity,
+            'available_quantity' => bcsub(
+                $this->quantity,
+                $this->reserved_quantity,
+                4,
+            ),
+            'created_at'         => $this->created_at,
+            'updated_at'         => $this->updated_at,
         ];
     }
 }

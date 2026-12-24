@@ -14,6 +14,8 @@ export interface Stock {
     warehouse: StockWarehouse;
     product: StockProduct;
     quantity: string;
+    reserved_quantity: string;
+    available_quantity: string;
     created_at: string;
     updated_at: string;
 }
