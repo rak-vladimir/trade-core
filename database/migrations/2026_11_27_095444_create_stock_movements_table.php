@@ -30,6 +30,8 @@ return new class extends Migration {
             $table->string('type', 20);
 
             $table->decimal('quantity', 20, 4);
+            $table->decimal('quantity_before', 20, 4)->nullable();
+            $table->decimal('quantity_after', 20, 4)->nullable();
 
             $table->string('reference')->nullable();
             $table->text('comment')->nullable();
@@ -54,25 +56,80 @@ return new class extends Migration {
         DB::statement("
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_type_valid
-            CHECK (type IN ('receipt', 'write_off', 'transfer'))
+            CHECK (type IN ('receipt', 'write_off', 'transfer', 'inventory_adjustment'))
         ");
 
         DB::statement("
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_warehouses_valid
             CHECK (
-                (type = 'receipt'
+                (
+                    type = 'receipt'
                     AND from_warehouse_id IS NULL
-                    AND to_warehouse_id IS NOT NULL)
+                    AND to_warehouse_id IS NOT NULL
+                )
                 OR
-                (type = 'write_off'
+                (
+                    type = 'write_off'
                     AND from_warehouse_id IS NOT NULL
-                    AND to_warehouse_id IS NULL)
+                    AND to_warehouse_id IS NULL
+                )
                 OR
-                (type = 'transfer'
+                (
+                    type = 'transfer'
                     AND from_warehouse_id IS NOT NULL
                     AND to_warehouse_id IS NOT NULL
-                    AND from_warehouse_id <> to_warehouse_id)
+                    AND from_warehouse_id <> to_warehouse_id
+                )
+                OR
+                (
+                    type = 'inventory_adjustment'
+                    AND (
+                        (
+                            from_warehouse_id IS NULL
+                            AND to_warehouse_id IS NOT NULL
+                        )
+                        OR
+                        (
+                            from_warehouse_id IS NOT NULL
+                            AND to_warehouse_id IS NULL
+                        )
+                    )
+                )
+            )
+        ");
+
+        DB::statement("
+            ALTER TABLE stock_movements
+            ADD CONSTRAINT stock_movements_inventory_adjustment_valid
+            CHECK (
+                (
+                    type = 'inventory_adjustment'
+                    AND quantity_before IS NOT NULL
+                    AND quantity_after IS NOT NULL
+                    AND quantity_before >= 0
+                    AND quantity_after >= 0
+                    AND quantity = ABS(quantity_after - quantity_before)
+                    AND (
+                        (
+                            quantity_after > quantity_before
+                            AND from_warehouse_id IS NULL
+                            AND to_warehouse_id IS NOT NULL
+                        )
+                        OR
+                        (
+                            quantity_after < quantity_before
+                            AND from_warehouse_id IS NOT NULL
+                            AND to_warehouse_id IS NULL
+                        )
+                    )
+                )
+                OR
+                (
+                    type <> 'inventory_adjustment'
+                    AND quantity_before IS NULL
+                    AND quantity_after IS NULL
+                )
             )
         ");
     }

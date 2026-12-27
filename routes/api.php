@@ -72,13 +72,20 @@ Route::prefix('v1')
                 ->prefix('stock-movements')
                 ->controller(StockMovementController::class)
                 ->group(function () {
-                    Route::get('', 'index')->name('index');
+                    Route::get('', 'index')
+                        ->name('index');
 
-                    Route::post('/receipts', 'receipt')->name('receipts');
+                    Route::post('/receipts', 'receipt')
+                        ->name('receipts');
 
-                    Route::post('/write-offs', 'writeOff')->name('write-offs');
+                    Route::post('/write-offs', 'writeOff')
+                        ->name('write-offs');
 
-                    Route::post('/transfers', 'transfer')->name('transfers');
+                    Route::post('/transfers', 'transfer')
+                        ->name('transfers');
+
+                    Route::post('/inventory-adjustments', 'inventoryAdjustment')
+                        ->name('inventory-adjustments');
                 });
 
             Route::get('/products/{product}/stock-balance', ProductStockBalanceController::class)

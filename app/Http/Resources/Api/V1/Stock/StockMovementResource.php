@@ -20,25 +20,27 @@ class StockMovementResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'             => $this->id,
-            'type'           => $this->type,
-            'quantity'       => $this->quantity,
-            'product'        => ProductReferenceResource::make(
+            'id'              => $this->id,
+            'type'            => $this->type,
+            'quantity'        => $this->quantity,
+            'quantity_before' => $this->quantity_before,
+            'quantity_after'  => $this->quantity_after,
+            'product'         => ProductReferenceResource::make(
                 $this->whenLoaded('product'),
             ),
-            'from_warehouse' => WarehouseReferenceResource::make(
+            'from_warehouse'  => WarehouseReferenceResource::make(
                 $this->whenLoaded('fromWarehouse'),
             ),
-            'to_warehouse'   => WarehouseReferenceResource::make(
+            'to_warehouse'    => WarehouseReferenceResource::make(
                 $this->whenLoaded('toWarehouse'),
             ),
-            'reference'      => $this->reference,
-            'comment'        => $this->comment,
-            'user'           => $this->whenLoaded('user', fn() => [
+            'reference'       => $this->reference,
+            'comment'         => $this->comment,
+            'user'            => $this->whenLoaded('user', fn() => [
                 'id'   => $this->user->id,
                 'name' => $this->user->name,
             ]),
-            'created_at'     => $this->created_at,
+            'created_at'      => $this->created_at,
         ];
     }
 }

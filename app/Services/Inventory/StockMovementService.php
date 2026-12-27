@@ -303,6 +303,87 @@ class StockMovementService
         });
     }
 
+    public function inventoryAdjustment(
+        int     $productId,
+        int     $warehouseId,
+        string  $countedQuantity,
+        int     $userId,
+        ?string $reference = null,
+        ?string $comment = null,
+    ): ?StockMovement
+    {
+        return DB::transaction(function () use (
+            $productId,
+            $warehouseId,
+            $countedQuantity,
+            $userId,
+            $reference,
+            $comment,
+        ): ?StockMovement {
+            $product = $this->lockActiveProduct($productId);
+
+            Validator::make(
+                ['counted_quantity' => $countedQuantity],
+                [
+                    'counted_quantity' => [
+                        'required',
+                        'regex:/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/',
+                        new QuantityDecimalPlaces($product),
+                    ],
+                ],
+            )->validate();
+
+            $this->lockActiveWarehouses([
+                $warehouseId => 'warehouse_id',
+            ]);
+
+            $this->ensureStockExists($productId, $warehouseId);
+
+            $stock = Stock::query()
+                ->where('product_id', $productId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $quantityBefore = (string)$stock->quantity;
+
+            $comparison = bccomp($countedQuantity, $quantityBefore, 4);
+
+            if ($comparison === 0) {
+                return null;
+            }
+
+            if (bccomp($countedQuantity, (string)$stock->reserved_quantity, 4) < 0) {
+                throw ValidationException::withMessages([
+                    'counted_quantity' => [
+                        'The counted quantity cannot be lower than the reserved quantity.',
+                    ],
+                ]);
+            }
+
+            $quantity = $comparison > 0
+                ? bcsub($countedQuantity, $quantityBefore, 4)
+                : bcsub($quantityBefore, $countedQuantity, 4);
+
+            $stock->update([
+                'quantity' => $countedQuantity,
+            ]);
+
+            return $this->createMovement(
+                productId: $productId,
+                fromWarehouseId: $comparison < 0 ? $warehouseId : null,
+                toWarehouseId: $comparison > 0 ? $warehouseId : null,
+                type: 'inventory_adjustment',
+                quantity: $quantity,
+                userId: $userId,
+                reference: $reference,
+                comment: $comment,
+                quantityBefore: $quantityBefore,
+                quantityAfter: $countedQuantity,
+            );
+        });
+    }
+
     private function lockActiveProduct(int $productId): Product
     {
         $product = Product::query()
@@ -373,6 +454,8 @@ class StockMovementService
         int     $userId,
         ?string $reference,
         ?string $comment,
+        ?string $quantityBefore = null,
+        ?string $quantityAfter = null,
     ): StockMovement
     {
         return StockMovement::query()->create([
@@ -384,6 +467,8 @@ class StockMovementService
             'reference'         => $reference,
             'comment'           => $comment,
             'user_id'           => $userId,
+            'quantity_before'   => $quantityBefore,
+            'quantity_after'    => $quantityAfter,
         ]);
     }
 
