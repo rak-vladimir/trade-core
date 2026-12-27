@@ -26,7 +26,7 @@ class IndexStockMovementRequest extends FormRequest
         return [
             'type'         => [
                 'sometimes',
-                Rule::in(['receipt', 'write_off', 'transfer']),
+                Rule::in(['receipt', 'write_off', 'transfer', 'inventory_adjustment']),
             ],
             'product_id'   => ['sometimes', 'integer', 'exists:products,id'],
             'warehouse_id' => ['sometimes', 'integer', 'exists:warehouses,id'],

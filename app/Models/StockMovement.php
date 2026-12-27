@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'reference',
     'comment',
     'user_id',
+    'quantity_before',
+    'quantity_after',
 ])]
 class StockMovement extends Model
 {
@@ -26,7 +28,9 @@ class StockMovement extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'decimal:4',
+            'quantity'        => 'decimal:4',
+            'quantity_before' => 'decimal:4',
+            'quantity_after'  => 'decimal:4',
         ];
     }
 

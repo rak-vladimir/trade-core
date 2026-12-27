@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Stock;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Stock\IndexStockMovementRequest;
+use App\Http\Requests\Api\V1\Stock\StoreStockInventoryAdjustmentRequest;
 use App\Http\Requests\Api\V1\Stock\StoreStockReceiptRequest;
 use App\Http\Requests\Api\V1\Stock\StoreStockTransferRequest;
 use App\Http\Requests\Api\V1\Stock\StoreStockWriteOffRequest;
@@ -32,15 +33,15 @@ class StockMovementController extends Controller
             ->with(self::MOVEMENT_RELATIONS)
             ->when(
                 $request->filled('type'),
-                fn (Builder $query) => $query->where('type', $request->input('type')),
+                fn(Builder $query) => $query->where('type', $request->input('type')),
             )
             ->when(
                 $request->filled('product_id'),
-                fn (Builder $query) => $query->where('product_id', $request->integer('product_id')),
+                fn(Builder $query) => $query->where('product_id', $request->integer('product_id')),
             )
             ->when(
                 $request->filled('warehouse_id'),
-                fn (Builder $query) => $query->where(function (Builder $query) use ($request): void {
+                fn(Builder $query) => $query->where(function (Builder $query) use ($request): void {
                     $warehouseId = $request->integer('warehouse_id');
 
                     $query
@@ -50,11 +51,11 @@ class StockMovementController extends Controller
             )
             ->when(
                 $request->filled('date_from'),
-                fn (Builder $query) => $query->whereDate('created_at', '>=', $request->input('date_from')),
+                fn(Builder $query) => $query->whereDate('created_at', '>=', $request->input('date_from')),
             )
             ->when(
                 $request->filled('date_to'),
-                fn (Builder $query) => $query->whereDate('created_at', '<=', $request->input('date_to')),
+                fn(Builder $query) => $query->whereDate('created_at', '<=', $request->input('date_to')),
             )
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -65,8 +66,9 @@ class StockMovementController extends Controller
 
     public function receipt(
         StoreStockReceiptRequest $request,
-        StockMovementService $service,
-    ): StockMovementResource {
+        StockMovementService     $service,
+    ): StockMovementResource
+    {
         $data = $request->validated();
 
         $movement = $service->receipt(
@@ -85,8 +87,9 @@ class StockMovementController extends Controller
 
     public function writeOff(
         StoreStockWriteOffRequest $request,
-        StockMovementService $service,
-    ): StockMovementResource {
+        StockMovementService      $service,
+    ): StockMovementResource
+    {
         $data = $request->validated();
 
         $movement = $service->writeOff(
@@ -105,8 +108,9 @@ class StockMovementController extends Controller
 
     public function transfer(
         StoreStockTransferRequest $request,
-        StockMovementService $service,
-    ): StockMovementResource {
+        StockMovementService      $service,
+    ): StockMovementResource
+    {
         $data = $request->validated();
 
         $movement = $service->transfer(
@@ -118,6 +122,31 @@ class StockMovementController extends Controller
             reference: $data['reference'] ?? null,
             comment: $data['comment'] ?? null,
         );
+
+        return new StockMovementResource(
+            $movement->load(self::MOVEMENT_RELATIONS),
+        );
+    }
+
+    public function inventoryAdjustment(
+        StoreStockInventoryAdjustmentRequest $request,
+        StockMovementService                 $service,
+    ): StockMovementResource|\Illuminate\Http\Response
+    {
+        $data = $request->validated();
+
+        $movement = $service->inventoryAdjustment(
+            productId: $data['product_id'],
+            warehouseId: $data['warehouse_id'],
+            countedQuantity: $data['counted_quantity'],
+            userId: $request->user()->id,
+            reference: $data['reference'] ?? null,
+            comment: $data['comment'] ?? null,
+        );
+
+        if (!$movement) {
+            return response()->noContent();
+        }
 
         return new StockMovementResource(
             $movement->load(self::MOVEMENT_RELATIONS),
